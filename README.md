@@ -175,10 +175,21 @@ Only the lines move; the points stay the same. Use Low if reports come in faster
 ## Performance
 
 <!-- BENCH -->
-> **Placeholder.** Numbers from the sandbox benchmark go here. The full report will be [docs/benchmark/BENCHMARK.md](docs/benchmark/BENCHMARK.md).
+Sandbox benchmark on a desktop (i5-14400, native PHP 8.3 and 7.4, MariaDB 11.4 with 1M-row tables), default settings. Not measured on XenForo itself; TrustGuard's cost comes on top of XenForo's own.
+
+| | |
+|---|---|
+| Post without external links (about 70% of posts) | **0 queries**, about **0.17 ms** of PHP |
+| Post with links | about **0.5 to 0.7 ms** of PHP, 5 indexed reads, **one write transaction** |
+| Whole link-post check on MariaDB (median) | **3.3 ms** (was 6.6 ms before writes were batched) |
+| Hourly prune with nothing to delete | **under 1 ms** (was 1.4 to 2.1 s with a 1.66M-record lock) |
+| At F95's public post rate (at most 12,700 posts a day, DMs at 1x to 3x) | **0.016 to 0.027%** of one CPU core, **0.9 to 1.8** statements a second on average |
+| Add-on tables at steady state (counters + review log) | about **150 to 260 MB**, plus about 230 bytes per active member |
+
+Method, before/after figures, projection and limits: [docs/benchmark/BENCHMARK.md](docs/benchmark/BENCHMARK.md).
 <!-- /BENCH -->
 
-What the code does, whatever the numbers turn out to be:
+What the code does:
 
 - A post without external links returns before any database work: one options read and one bounded regex pass.
 - A post with a link reads the per-install secret, the member's state row (by primary key), the history counters (one query), the change log and the IP log, all through indexes. A quoted post adds one lookup. After save it writes the counters (one multi-row upsert), merges the state row under a row lock, bumps the hourly level count and, for notable items, adds one log row, all in one transaction. [VERIFY.md](VERIFY.md) item 52 asks you to confirm the query count on a live board.
