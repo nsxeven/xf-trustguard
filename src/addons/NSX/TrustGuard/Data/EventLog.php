@@ -50,26 +50,6 @@ class EventLog
         ]);
     }
 
-    /**
-     * Minimal row for a fail-safe verdict, so staff can see why the item
-     * was queued even though the full check failed.
-     */
-    public function insertFailSafe(Verdict $verdict, $userId, $contentType, $contentId)
-    {
-        $reason = $verdict->reason === 'deny_list'
-            ? 'Deny-listed link (full check failed)'
-            : 'Link hold active (full check failed)';
-        return $this->write([
-            'user_id' => (int) $userId,
-            'content_type' => (string) $contentType,
-            'content_id' => (int) $contentId,
-            'tier' => $verdict->tier,
-            'actions' => implode(',', $verdict->actions),
-            'enforced' => 1,
-            'signals' => self::encodeSignals([$verdict->reason => [0, $reason]]),
-        ]);
-    }
-
     public function setApplied($eventId, array $applied)
     {
         \XF::db()->update(self::TABLE, ['applied' => substr(implode(',', $applied), 0, 100)], 'event_id = ?', (int) $eventId);

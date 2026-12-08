@@ -110,32 +110,6 @@ class Engine
     }
 
     /**
-     * Verdict for an item whose full check failed: deny-list hits and active
-     * link holds still go to review in enforce mode.
-     *
-     * @param bool $holdActive Whether the user's link hold is running (if known).
-     * @return Verdict|null
-     */
-    public function failSafeVerdict(Prepared $prepared, $holdActive, $isExempt)
-    {
-        if ($isExempt || $this->settings->mode() !== Settings::MODE_ENFORCE) {
-            return null;
-        }
-        if (!$prepared->denied && !($holdActive && $prepared->links)) {
-            return null;
-        }
-        $verdict = new Verdict();
-        $verdict->tier = 1;
-        $verdict->actions = [ActionLadder::MODERATE];
-        $verdict->enforced = true;
-        $verdict->failSafe = true;
-        $verdict->reason = $prepared->denied ? 'deny_list' : 'link_hold';
-        return $verdict;
-    }
-
-    // Steps
-
-    /**
      * Links in quotes of other members' posts are only set aside when the
      * quote checks out: the post exists, was written by someone else, and
      * contains the link's host. Anything else counts as written by the

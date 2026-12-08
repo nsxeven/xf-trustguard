@@ -27,25 +27,6 @@ class SettingsLoader
         return new Settings($values);
     }
 
-    /**
-     * Only the mode and the deny list, read one by one. Used when load()
-     * failed, so deny-list hits are still held for review.
-     *
-     * @return Settings|null
-     */
-    public static function loadMinimal()
-    {
-        try {
-            $options = \XF::options();
-            return new Settings([
-                'mode' => (string) $options->nsxTgMode,
-                'denyDomains' => (string) $options->nsxTgDenyDomains,
-            ]);
-        } catch (\Throwable $e) {
-            return null;
-        }
-    }
-
     public static function optionId($key)
     {
         return self::OPTION_PREFIX . ucfirst($key);

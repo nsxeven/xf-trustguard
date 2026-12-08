@@ -313,19 +313,7 @@ class ReviewFindingsTest extends TestCase
             return [];
         }, Forum::START);
         $this->assertTrue($verdict->wants('report'));
-
-        $failSafe = $engine->failSafeVerdict($prepared, false, false);
-        $this->assertTrue($failSafe->shouldModerate());
-        $this->assertNull($engine->failSafeVerdict($prepared, false, true), 'staff stay exempt');
-    }
-
-    public function testS09ActiveHoldSurvivesAFailedCheck()
-    {
-        $engine = new Engine(new Settings(['mode' => 'enforce']), new Hasher(str_repeat('k', 32)));
-        $draft = new Draft();
-        $draft->message = 'https://itch.io/game';
-        $this->assertTrue($engine->failSafeVerdict($engine->prepare($draft), true, false)->shouldModerate());
-        $this->assertNull($engine->failSafeVerdict($engine->prepare($draft), false, false));
+        $this->assertArrayHasKey('broken', $verdict->result->errors);
     }
 
     public function testS10ContainmentNeedsAQuarantineGroup()

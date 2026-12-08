@@ -10,9 +10,14 @@ namespace NSX\TrustGuard\Tests;
 use NSX\TrustGuard\Core\ActionLadder;
 use NSX\TrustGuard\Core\DomainLists;
 use NSX\TrustGuard\Core\Draft;
+use NSX\TrustGuard\Core\Engine;
+use NSX\TrustGuard\Core\Hasher;
 use NSX\TrustGuard\Core\OptionRules;
 use NSX\TrustGuard\Core\Settings;
+use NSX\TrustGuard\Core\SignalInterface;
 use NSX\TrustGuard\Core\StateMerge;
+use NSX\TrustGuard\Signal\Registry;
+use NSX\TrustGuard\Tests\Support\FixedSignal;
 use NSX\TrustGuard\Tests\Support\Forum;
 use PHPUnit\Framework\TestCase;
 
@@ -49,6 +54,27 @@ class AuditFindingsTest extends TestCase
         $this->assertSame($now + 86400, $late['hold_links_until']);
         $this->assertGreaterThanOrEqual($state['score'], $late['score']);
         $this->assertSame($now, $late['score_date'], 'an older request does not move the clock back');
+    }
+
+    // TG-AUD-02: fail-open; a failing signal is skipped and reported, never escalated
+
+    public function testAud02BrokenSignalIsSkippedAndNothingIsHeldBecauseOfIt()
+    {
+        $settings = new Settings(['mode' => 'enforce'] + FlagLadderTest::ALL_OPT_INS);
+        $signals = array_merge([new FixedSignal('broken', SignalInterface::GROUP_CONTENT, 0, false, true)], Registry::all());
+        $engine = new Engine($settings, new Hasher(str_repeat('k', 32)), [], $signals);
+        $forum = new Forum();
+        $draft = new Draft();
+        $draft->contentType = Draft::TYPE_POST;
+        $draft->message = 'The update is on the official page https://itch.io/some-game as usual';
+        $verdict = $engine->run($engine->prepare($draft), $forum->account($forum->veteranWithLinks(40)), [], function () {
+            return [];
+        }, Forum::START);
+
+        $this->assertArrayHasKey('broken', $verdict->result->errors);
+        $this->assertSame(0, $verdict->tier);
+        $this->assertFalse($verdict->shouldModerate());
+        $this->assertTrue($verdict->isWorthLogging(10), 'signal errors are logged for the review page');
     }
 
     // TG-AUD-03: list entries match exact hosts; "*." opts into subdomains

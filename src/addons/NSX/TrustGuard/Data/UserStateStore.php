@@ -118,17 +118,6 @@ class UserStateStore
         );
     }
 
-    /**
-     * Link hold end time, for the fail-safe path. Returns 0 if unknown.
-     */
-    public function holdUntil($userId)
-    {
-        return (int) \XF::db()->fetchOne(
-            'SELECT hold_links_until FROM ' . self::TABLE . ' WHERE user_id = ?',
-            (int) $userId
-        );
-    }
-
     public function deleteUser($userId)
     {
         \XF::db()->delete(self::TABLE, 'user_id = ?', (int) $userId);
