@@ -3,7 +3,8 @@
  * Hourly cron (entry "nsxTgPrune" in _data/cron.xml).
  *
  *   1. Switch Heightened back to Normal once its expiry time has passed.
- *   2. Retry user cleanups that failed when the user was deleted.
+ *   2. Clean up after deleted users (queue in xf_nsx_tg_erase), for up to
+ *      one second; the rest continues next hour.
  *   3. Delete expired rows in batches of 5,000, stopping after about two
  *      seconds so a large backlog is spread over several runs:
  *        review log       older than "logRetentionDays"
@@ -29,6 +30,7 @@ class Prune
 {
     const BATCH = 5000;
     const TIME_LIMIT = 2.0;
+    const ERASE_TIME_LIMIT = 1.0;
     const SHORT_COUNTER_DAYS = 7;
     const HEIGHTENED_SINCE_KEY = 'nsxTgHeightenedSince';
 
@@ -38,7 +40,7 @@ class Prune
         $now = \XF::$time;
 
         self::expireHeightened($settings, $now);
-        (new UserEraser())->retryPending();
+        (new UserEraser())->processQueue(microtime(true) + self::ERASE_TIME_LIMIT);
 
         $deadline = microtime(true) + self::TIME_LIMIT;
         $historyCutoff = $now - $settings->int('historyRetentionDays') * 86400;

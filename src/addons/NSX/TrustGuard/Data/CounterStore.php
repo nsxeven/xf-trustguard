@@ -16,6 +16,7 @@ class CounterStore
 {
     const TABLE = 'xf_nsx_tg_counter';
     const COLUMNS = ['user_id', 'counter_hash', 'kind', 'hits', 'members', 'first_seen', 'last_seen'];
+    const GLOBAL_CHUNK = 1000;
 
     /**
      * @param array $keys List of [user_id, counter_hash].
@@ -89,22 +90,37 @@ class CounterStore
     }
 
     /**
-     * Remove a deleted user's hashed ID from the shared (user 0) rows.
+     * Remove a deleted user's hashed ID from the shared (user 0) rows,
+     * walking them in primary-key chunks of GLOBAL_CHUNK rows.
+     *
+     * @param float $deadline microtime() at which to stop.
+     * @return bool True when every shared row was checked.
      */
-    public function removeGlobalMember($member)
+    public function removeGlobalMember($member, $deadline)
     {
         $db = \XF::db();
-        $rows = $db->fetchAll(
-            'SELECT counter_hash, members FROM ' . self::TABLE
-            . ' WHERE user_id = 0 AND kind IN (' . implode(',', HistoryPlanner::GLOBAL_KINDS) . ') AND INSTR(members, ?) > 0',
-            $member
-        );
-        foreach ($rows as $row) {
-            $members = CounterWindow::removeMember($row['members'], $member);
-            if ($members !== $row['members']) {
-                $db->update(self::TABLE, ['members' => $members], 'user_id = 0 AND counter_hash = ?', $row['counter_hash']);
+        $after = '';
+        do {
+            $rows = $db->fetchAll(
+                'SELECT counter_hash, kind, members FROM ' . self::TABLE
+                . ' WHERE user_id = 0 AND counter_hash > ? ORDER BY counter_hash LIMIT ' . self::GLOBAL_CHUNK,
+                $after
+            );
+            foreach ($rows as $row) {
+                $after = $row['counter_hash'];
+                if (!in_array((int) $row['kind'], HistoryPlanner::GLOBAL_KINDS, true)) {
+                    continue;
+                }
+                $members = CounterWindow::removeMember($row['members'], $member);
+                if ($members !== $row['members']) {
+                    $db->update(self::TABLE, ['members' => $members], 'user_id = 0 AND counter_hash = ?', $row['counter_hash']);
+                }
             }
-        }
+            if (count($rows) < self::GLOBAL_CHUNK) {
+                return true;
+            }
+        } while (microtime(true) < $deadline);
+        return false;
     }
 
     /**

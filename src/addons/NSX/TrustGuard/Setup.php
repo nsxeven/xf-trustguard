@@ -2,7 +2,7 @@
 /**
  * Install, upgrade and uninstall steps.
  *
- * Install creates four small tables and the per-install HMAC secret.
+ * Install creates five small tables and the per-install HMAC secret.
  * Uninstall drops the tables, the secret and TrustGuard's registry keys.
  * Quarantine group memberships added by TrustGuard are left in place on
  * uninstall so staff can review them (they are listed under the
@@ -13,7 +13,6 @@ namespace NSX\TrustGuard;
 
 use NSX\TrustGuard\Cron\Prune;
 use NSX\TrustGuard\Data\Secret;
-use NSX\TrustGuard\Data\UserEraser;
 use XF\AddOn\AbstractSetup;
 use XF\AddOn\StepRunnerInstallTrait;
 use XF\AddOn\StepRunnerUninstallTrait;
@@ -54,7 +53,7 @@ class Setup extends AbstractSetup
     public function uninstallStep2()
     {
         Secret::delete();
-        \XF::registry()->delete([UserEraser::PENDING_KEY, Prune::HEIGHTENED_SINCE_KEY]);
+        \XF::registry()->delete(Prune::HEIGHTENED_SINCE_KEY);
     }
 
     // Tables
@@ -96,6 +95,12 @@ class Setup extends AbstractSetup
                 $table->addColumn('bucket', 'varbinary', 16);
                 $table->addColumn('hits', 'int')->setDefault(0);
                 $table->addPrimaryKey(['stat_hour', 'bucket']);
+            },
+            'xf_nsx_tg_erase' => function (Create $table) {
+                $table->addColumn('user_id', 'int');
+                $table->addColumn('queued_at', 'int');
+                $table->addPrimaryKey('user_id');
+                $table->addKey('queued_at');
             },
             'xf_nsx_tg_event' => function (Create $table) {
                 $table->addColumn('event_id', 'int')->autoIncrement();
