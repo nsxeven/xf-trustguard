@@ -70,6 +70,9 @@ class Setup extends AbstractSetup
                 $table->addColumn('last_alert_date', 'int')->setDefault(0);
                 $table->addColumn('dampen_until', 'int')->setDefault(0);
                 $table->addColumn('contained_at', 'int')->setDefault(0);
+                $table->addColumn('rate_limit_until', 'int')->setDefault(0);
+                $table->addColumn('last_link_at', 'int')->setDefault(0);
+                $table->addColumn('last_report_at', 'int')->setDefault(0);
                 $table->addColumn('fingerprints', 'varbinary', 240)->setDefault('');
                 $table->addColumn('countries', 'varbinary', 40)->setDefault('');
                 $table->addColumn('link_items', 'smallint')->setDefault(0);

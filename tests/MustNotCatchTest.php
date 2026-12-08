@@ -146,7 +146,7 @@ class MustNotCatchTest extends TestCase
         $this->assertGreaterThanOrEqual(2, $verdict->tier);
         $this->assertFalse($verdict->shouldModerate());
         $this->assertFalse($verdict->wants('hold_links'));
-        $this->assertSame(0, $verdict->pending['state']['hold_links_until']);
+        $this->assertSame(0, $verdict->pending['delta']['hold_until']);
     }
 
     public function testOffModeIsHandledByCaller()

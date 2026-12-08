@@ -104,8 +104,8 @@ class HistoryPlanner
     }
 
     /**
-     * Fill the context's history fields from fetched rows and return the
-     * updated user state. Updated rows are available from pendingRows().
+     * Fill the context's history fields from fetched rows. Updated rows are
+     * available from pendingRows(), this item's SimHash from fingerprint().
      *
      * @param array $rows  Existing rows keyed by self::key().
      * @param array $state Current user state (Engine::STATE_DEFAULTS shape).
@@ -124,19 +124,21 @@ class HistoryPlanner
         }
 
         $context->hasLinkHistory = $state['link_items'] > 0;
-        if ($context->links) {
-            $state['link_items'] = min(65535, $state['link_items'] + 1);
-        }
 
         $normalised = Fingerprint::normalise($context->extract->authoredText);
         if (Fingerprint::wordCount($normalised) >= self::FINGERPRINT_MIN_WORDS) {
             $window = $this->settings->int('nearDuplicateWindowHours') * 3600;
             $context->simhash = Fingerprint::simhash($normalised);
             $context->recentFingerprints = StateRing::recentFingerprints($state['fingerprints'], $this->now, $window);
-            $state['fingerprints'] = StateRing::addFingerprint($state['fingerprints'], $this->now, $context->simhash);
         }
+    }
 
-        return $state;
+    /**
+     * SimHash of this item, or '' when the text was too short.
+     */
+    public function fingerprint(Context $context)
+    {
+        return $context->simhash;
     }
 
     /**

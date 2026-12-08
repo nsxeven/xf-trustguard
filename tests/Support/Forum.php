@@ -18,6 +18,7 @@ use NSX\TrustGuard\Core\Engine;
 use NSX\TrustGuard\Core\Hasher;
 use NSX\TrustGuard\Core\HistoryPlanner;
 use NSX\TrustGuard\Core\Settings;
+use NSX\TrustGuard\Core\StateMerge;
 
 class Forum
 {
@@ -167,7 +168,7 @@ class Forum
     /**
      * Submit a draft and store its pending writes, as Checker::commit() would.
      */
-    public function submit(Draft $draft, $userId)
+    public function submit(Draft $draft, $userId, $commit = true)
     {
         $draft->authorId = $userId;
         $this->ipLog[] = [$userId, $this->users[$userId]['current_ip'], $this->now];
@@ -195,11 +196,23 @@ class Forum
             return $rows;
         }, $this->now);
 
+        if ($commit) {
+            $this->commit($verdict, $userId);
+        }
+        return $verdict;
+    }
+
+    /**
+     * Store a verdict's pending writes the way Checker::commit() does: the
+     * state delta is merged into whatever the state is now.
+     */
+    public function commit($verdict, $userId)
+    {
         foreach ($verdict->pending['counters'] as $row) {
             $this->counters[HistoryPlanner::key($row['user_id'], $row['counter_hash'])] = $row;
         }
-        $this->states[$userId] = $verdict->pending['state'];
-        return $verdict;
+        $current = isset($this->states[$userId]) ? $this->states[$userId] : [];
+        $this->states[$userId] = StateMerge::apply($current, $verdict->pending['delta']);
     }
 
     public function reply($userId, $message, $threadId = null, $nodeId = 2)

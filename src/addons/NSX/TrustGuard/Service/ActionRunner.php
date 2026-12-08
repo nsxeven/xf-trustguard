@@ -106,7 +106,7 @@ class ActionRunner
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return 'skipped';
         }
-        $lastAlert = (int) $verdict->pending['state']['last_alert_date'];
+        $lastAlert = (int) $verdict->pending['previous']['last_alert_date'];
         if (\XF::$time - $lastAlert < $this->settings->int('alertCooldownHours') * 3600) {
             return 'cooldown';
         }

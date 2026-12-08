@@ -134,7 +134,7 @@ class Checker
 
         try {
             (new CounterStore())->save($verdict->pending['counters']);
-            (new UserStateStore())->save($userId, $verdict->pending['state']);
+            (new UserStateStore())->applyDelta($userId, $verdict->pending['delta']);
             if (!$verdict->isWorthLogging($this->settings->float('logMinScore'))) {
                 return;
             }

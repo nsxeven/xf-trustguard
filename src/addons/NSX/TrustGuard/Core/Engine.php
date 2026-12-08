@@ -29,6 +29,9 @@ class Engine
         'last_alert_date' => 0,
         'dampen_until' => 0,
         'contained_at' => 0,
+        'rate_limit_until' => 0,
+        'last_link_at' => 0,
+        'last_report_at' => 0,
         'fingerprints' => '',
         'countries' => '',
         'link_items' => 0,
@@ -92,12 +95,18 @@ class Engine
         $planner = new HistoryPlanner($this->settings, $this->hasher, $now);
         $keys = $planner->plan($context, $draft);
         $rows = $keys ? $fetchCounters($keys) : [];
-        $newState = $planner->apply($context, is_array($rows) ? $rows : [], $state);
-        $newState = $this->trackCountry($context, $account, $newState);
+        $planner->apply($context, is_array($rows) ? $rows : [], $state);
+        $country = $this->trackCountry($context, $account, $state);
 
         $result = $this->scorer->score($context);
         $result->denied = $prepared->denied;
-        return $this->decide($context, $draft, $account, $result, $state, $newState, $planner->pendingRows(), $now);
+        $verdict = $this->decide($context, $draft, $account, $result, $state, $now);
+        $verdict->pending = [
+            'previous' => $state,
+            'delta' => $this->delta($context, $verdict, $planner->fingerprint($context), $country, $now),
+            'counters' => $planner->pendingRows(),
+        ];
+        return $verdict;
     }
 
     /**
@@ -204,21 +213,43 @@ class Engine
         return $c;
     }
 
+    /**
+     * Set isNewCountry and return the hashed country to remember ('' if none).
+     */
     private function trackCountry(Context $context, Account $account, array $state)
     {
         $code = strtoupper((string) $account->countryCode);
         if (!preg_match('/^[A-Z]{2}$/', $code) || $code === 'XX' || $code === 'T1') {
-            return $state;
+            return '';
         }
         $member = $this->hasher->shortHash('country', $code);
         if ($state['countries'] !== '') {
             $context->isNewCountry = !StateRing::hasMember($state['countries'], $member);
         }
-        $state['countries'] = StateRing::addMember($state['countries'], $member);
-        return $state;
+        return $member;
     }
 
-    private function decide(Context $context, Draft $draft, Account $account, ScoreResult $result, array $oldState, array $state, array $rows, $now)
+    /**
+     * What this item changes in the user's stored state; applied under a row
+     * lock by Data\UserStateStore (see Core\StateMerge).
+     */
+    private function delta(Context $context, Verdict $verdict, $fingerprint, $country, $now)
+    {
+        $s = $this->settings;
+        return [
+            'now' => (int) $now,
+            'item_score' => $verdict->itemScore,
+            'score_share' => $s->float('userScoreShare'),
+            'half_life_hours' => $s->float('halfLifeHours'),
+            'fingerprint' => (string) $fingerprint,
+            'country' => (string) $country,
+            'link_item' => (bool) $context->links,
+            'hold_until' => $verdict->wants(ActionLadder::HOLD_LINKS) ? $now + $s->int('holdLinksHours') * 3600 : 0,
+            'rate_limit_until' => 0,
+        ];
+    }
+
+    private function decide(Context $context, Draft $draft, Account $account, ScoreResult $result, array $oldState, $now)
     {
         $s = $this->settings;
         $ladder = new ActionLadder($s);
@@ -239,15 +270,6 @@ class Engine
         $verdict->itemScore = $result->itemScore;
         $verdict->userScore = $userScore;
         $verdict->result = $result;
-
-        $state['score'] = $userScore;
-        $state['score_date'] = $now;
-        $state['last_seen'] = $now;
-        if ($verdict->wants(ActionLadder::HOLD_LINKS)) {
-            $state['hold_links_until'] = $now + $s->int('holdLinksHours') * 3600;
-        }
-
-        $verdict->pending = ['state' => $state, 'counters' => $rows];
         return $verdict;
     }
 }
