@@ -208,3 +208,60 @@ Added after the audit by the add-on author. The findings above are unchanged; on
 
 Related changes from the benchmark (`docs/benchmark/BENCHMARK.md`): the short-counter prune uses `kind IN (...)` instead of `kind <> 2` (`1a0e4b4`), each prune job has its own time budget, and the writes of one check commit in one transaction (`91d068d`).
 
+## Remediation verification (HEAD 381fda748056c6964b8b71b639dfc11a7469c148)
+
+The re-check used a fresh `git archive HEAD` at `<scratch>/tg_audit2/`. The working tree had concurrent uncommitted `bench/` and `docs/` edits; they were intentionally excluded from the audited snapshot. Earlier findings above were not edited.
+
+### TG-AUD-01..09 status
+
+| ID | Status | Evidence and re-check result |
+|---|---|---|
+| TG-AUD-01 | **Resolved** | `Data/UserStateStore.php:51-64` applies deltas under `SELECT ... FOR UPDATE`; `Core/StateMerge.php:25-48` only adds score and extends holds/rate limits. `Checker.php:71-87` wraps the commit writes in a transaction. `AuditFindingsTest::testAud01InterleavedPostsBothCount` and `testAud01LateWriterCannotShortenAHoldOrLowerTheScore` passed. Transaction ownership remains a live-XF verification item (NEW-01 below). |
+| TG-AUD-02 | **Accepted risk** | The owner deliberately changed the product to flag-first, fail-open behavior. `Service/Checker.php:5-12,50-57,63-90` continues posting on errors; `Data/Health.php`/`Admin/Dashboard.php` count and warn on failures. `AuditFindingsTest::testAud02BrokenSignalIsSkippedAndNothingIsHeldBecauseOfIt` and `testTierRatesHintAndWarnings` passed. This is accepted product risk, not a residual unreported failure. |
+| TG-AUD-03 | **Resolved** | `Core/DomainLists.php` now performs exact-host matching with explicit `*.` subdomain wildcards; `AuditFindingsTest::testAud03ListsMatchExactHostsUnlessWildcarded` and `testAud03DenyListNeedsWildcardForSubdomains` passed. Registrable-domain logic remains only history/spread metadata. |
+| TG-AUD-04 | **Resolved** | Allow-listed hosts receive only a credit/repeat reduction; `RiskyFile.php`, `RiskyHost.php`, and `LookalikeDomain.php` still run. `AuditFindingsTest::testAud04ArchivesOnAllowListedFileHostsStillScoreButStayBelowReports` and `testAud04AllowListDoesNotHideExecutablesDisguisesOrLookalikes` passed. The earlier Mega PoC no longer reproduces the signal suppression. |
+| TG-AUD-05 | **Resolved** | `Admin/Controller/Review.php:81-85` calls `assertPostOnly()` followed by `assertValidCsrfToken()`. Source-level remediation is present; rejection of missing/wrong tokens remains unverified without XenForo 2.2/2.3. |
+| TG-AUD-06 | **Resolved** | `Data/UserEraser.php` queues deletion and `Cron/Prune.php` processes it in a bounded run; `CounterStore.php` removes shared rows in primary-key chunks rather than an unbounded `INSTR` scan. Large-table timing remains an operational live-DB check. |
+| TG-AUD-07 | **Resolved** | `Core/Hasher.php` and the ring encoders use 8-byte member identifiers; `AuditFindingsTest::testAud07MemberIdsAreEightBytes` passed. The bounded 16-member/10-country windows remain documented false-negative limits. |
+| TG-AUD-08 | **Resolved** | `Settings.php:186-190` defaults `countryHeader` to empty; the option explanation warns about proxy overwrite and origin exposure. This is safe by default, but enabling it still requires a trusted-proxy deployment invariant. |
+| TG-AUD-09 | **Resolved** | `Data/EventLog.php` uses event-ID keyset paging and caps counts; `Settings.php:224-226` caps retention at 365 days. `AuditFindingsTest::testAud09KeysetPagingWalksBothWays` and `testAud09RetentionIsCapped` passed. |
+
+### New code review findings
+
+#### TG-AUD-10 — Nested transaction ownership is inconsistent
+
+- **Severity:** Medium, conditional on XenForo DB transaction semantics.
+- **Location:** `Service/Checker.php:71-87`; `Data/UserStateStore.php:51-64`.
+- **Evidence:** `Checker::commit()` begins a transaction, then `UserStateStore::applyDelta()` begins and commits another transaction while its docblock says it “joins the caller's transaction.” If the XF adapter does not implement nested transaction depth/savepoints exactly as assumed, this can throw, commit the outer writes prematurely, or make rollback incomplete. The pure tests cannot exercise this database behavior.
+- **Recommendation:** Make transaction ownership explicit: either let `Checker` own the transaction and have `applyDelta()` require an active transaction, or provide a tested adapter-level nested/savepoint abstraction. Add a XenForo integration test that fails one write after `applyDelta()` and verifies the whole check rolls back.
+
+#### TG-AUD-11 — Automatic report budget is a check-then-increment race
+
+- **Severity:** Medium.
+- **Location:** `Service/ReportFiler.php:50-53,85-86`; `Data/Stats.php:28-35,49-55`.
+- **Evidence / PoC:** The filer reads `countThisHour('reported')`, then creates the report, then calls `bump('reported')`. Concurrent high-tier submissions can all observe a count below `reportsPerHour` and exceed the advertised hourly budget. The 131-test suite passes, but contains no concurrent report-budget test; the current scratch archive has no database concurrency harness.
+- **Recommendation:** Atomically reserve a budget slot with an insert/update conditional statement (or a locked bucket row) before creating the report; release the reservation if report creation fails. Count the displayed budget from the same atomic bucket.
+
+#### TG-AUD-12 — Reporter account validation checks existence, not reporting capability
+
+- **Severity:** Low/Medium operational risk.
+- **Location:** `Option/Validator.php:60-70`; `Service/ReportFiler.php:89-93,70-78`.
+- **Evidence:** Save-time validation only checks that a username resolves to a member. Filing later runs as that user and relies on the unverified XF report-service permission contract. A deleted, disabled, restricted, or otherwise non-report-capable account therefore fails only at runtime; the dashboard warns for an empty username but not for capability failure. `FlagLadderTest::testReportOptionsAreChecked` covers empty/existing names, not permissions.
+- **Recommendation:** Validate the reporter's active state and required report permission where the XenForo API permits, or perform a harmless capability check in the admin page and show a persistent warning. Keep a failed-report outcome and retry path.
+
+### New-code checks with no separate finding
+
+- **Report creator/content mapping:** `ReportFiler.php:99-113` maps post, thread-first-post, conversation-first-message, and conversation-message IDs; `Creator.php:70-78` uses `XF:Report\Creator`, sets a plain message, validates, saves, and sends notifications. The exact service constructor, report schema, permissions, and notification behavior remain **Unverified** until exercised on XenForo 2.2/2.3.
+- **Report de-duplication:** the per-member cooldown claim is atomic (`UserStateStore.php:94-107,127-134`) and the open-report query is parameterized. The open-report check itself is not locked, so with a zero cooldown or a failed/misconfigured state row, duplicate behavior remains possible; this is covered operationally by TG-AUD-11's race-hardening recommendation.
+- **Links-only fast path:** `Engine.php:68-86` skips link-free posts/edits under the default scope before state/history queries; `ScopeTest` (5 tests) passed. Deny-list and beyond-scan links still avoid the skip.
+- **0-100 scale/threat mapping:** `Scale.php:48-85` clamps scores and maintains ordered thresholds; `ScorerTest` and `FlagLadderTest` passed. No arithmetic overflow or negative-score bypass was found in the pure layer.
+- **Admin dashboard:** `Review.php:38-78,98-126` uses keyset listing, capped counts, tier rates, report-budget and degraded-health warnings; pure dashboard tests passed. XF template escaping and route behavior remain unverified.
+- **CSRF on new actions:** the only state-changing review action has the explicit token assertion at `Review.php:81-85`; no additional new state-changing ACP action was found in the audited PHP/XML surface.
+
+### Verification commands and results
+
+- `npm test`: **131 passed, 0 failed, 865 assertions** on PHP 7.4.33 and the same result on PHP 8.3.37.
+- `npm run lint`: **101/101 PHP files passed** on PHP 7.4 and PHP 8.3.
+- `tools/check_php72.py`: **101 files, 0 compatibility problems**.
+- All `_data/*.xml` parsed; `addon.json` parsed.
+
