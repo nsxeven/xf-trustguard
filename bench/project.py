@@ -40,8 +40,9 @@ HISTORY_DAYS = 90               # historyRetentionDays (domain rows, user state)
 LOG_DAYS = 90                   # logRetentionDays
 KIND_DOMAIN = 2
 
-READ_OPS = ["q_quote", "q_secret", "q_state", "q_change_log", "q_ip", "q_counters"]
-WRITE_OPS = ["w_counters", "w_state", "w_event"]
+READ_OPS = ["q_quote", "q_secret", "q_state", "q_change_log", "q_ip", "q_counters", "q_fanout"]
+# w_state counts the three statements of UserStateStore::applyDelta().
+WRITE_OPS = ["w_counters", "w_state", "w_stat", "w_event", "w_fanout"]
 
 
 def load(name):
@@ -66,20 +67,23 @@ def main():
     # Per-check database time, from the MariaDB medians (mean is used for totals).
     q = db["queries"]
     db_read_us = sum(q[k]["mean_us"] for k in ["state_get", "change_log", "ip_history", "counters_fetch"])
-    db_write_base_us = q["counters_upsert"]["mean_us"] + q["state_upsert"]["mean_us"]
-    db_event_us = q["event_insert"]["mean_us"]
+    # Writes: one transaction (BEGIN .. COMMIT) per scored check; the event row adds to it when logged.
+    txn_us = db["commit_writes_no_event"]["mean_us"]
+    txn_event_extra_us = max(0.0, db["commit_writes"]["mean_us"] - txn_us)
+    dm_fetch_us = db["dm_fast_path"]["fetch"]["mean_us"]
+    dm_upsert_us = db["dm_fast_path"]["upsert"]["mean_us"]
 
     def db_us(cat):
         c = cats[cat]["ops_avg"]
-        if not cats[cat]["scored_share"]:
-            # Only the quoted-post lookup (a primary-key read, like state_get).
-            return c["q_quote"] * q["state_get"]["mean_us"]
+        full = c["q_state"]  # share of checks that took the full path
         if cat == "link_heavy":
             reads = db_read_us - q["counters_fetch"]["mean_us"] + q["counters_fetch_150_keys"]["mean_us"]
-            writes = q["counters_upsert_150_rows"]["mean_us"] + q["state_upsert"]["mean_us"]
+            writes = txn_us - q["counters_upsert"]["mean_us"] + q["counters_upsert_150_rows"]["mean_us"]
         else:
-            reads, writes = db_read_us, db_write_base_us
-        return c["q_quote"] * q["state_get"]["mean_us"] + reads + writes + c["w_event"] * db_event_us
+            reads, writes = db_read_us, txn_us
+        return (c["q_quote"] * q["state_get"]["mean_us"] + full * (reads + writes)
+                + c["w_event"] * txn_event_extra_us
+                + c["q_fanout"] * dm_fetch_us + c["w_fanout"] * dm_upsert_us)
 
     def per_check(cat):
         c = cats[cat]["ops_avg"]
@@ -113,7 +117,7 @@ def main():
             events += n * p["events"]
             new_rows += n * cats[cat]["ops_avg"]["counter_rows_new"]
         checks = sum(counts.values())
-        scored = sum(n for cat, n in counts.items() if cats[cat]["scored_share"])
+        scored = sum(n * cats[cat]["scored_share"] for cat, n in counts.items())
         queries = reads + writes
         new_domain = new_rows * domain_share
         new_short = new_rows - new_domain
@@ -123,10 +127,10 @@ def main():
         mb = lambda rows, table: rows * sizes[table]["bytes_per_row"] / 1048576
         prune_rows_per_hour = (new_rows + events) / 24
         pr = db["prune"]
-        delete_ms = (new_rows / 24 * pr["short_counters_alt_kind_in_list"]["us_per_row"]
+        delete_ms = (new_rows / 24 * pr["short_counters_kind_in_list"]["us_per_row"]
                      + events / 24 * pr["event_older_than_90d"]["us_per_row"]) / 1000
-        bench_counter_rows = int(pr["short_counters_older_7d"]["explain"][0]["rows"])
-        shipped_scan_ms = pr["empty_short_counter_run_ms"]["shipped_kind_not_2"] * counter_rows / bench_counter_rows
+        bench_counter_rows = int(pr["previous_short_counters_kind_not_2"]["explain"][0]["rows"])
+        previous_scan_ms = pr["empty_short_counter_run_ms"]["previous_kind_not_2"] * counter_rows / bench_counter_rows
         no_link = {cat: counts[cat] for cat in ["plain", "long_nolink"]}
         no_link_cpu = sum(n * cats[c]["us"]["mean"] / 1e6 for c, n in no_link.items())
         scenarios[f"dm_{factor}x"] = {
@@ -150,8 +154,8 @@ def main():
             "steady_event_mb": round(mb(event_rows, "xf_nsx_tg_event"), 1),
             "prune_rows_per_hour": round(prune_rows_per_hour),
             "prune_delete_ms_per_hour": round(delete_ms, 1),
-            "prune_shipped_short_counter_scan_ms_per_run": round(shipped_scan_ms),
-            "prune_alt_short_counter_scan_ms_per_run": pr["empty_short_counter_run_ms"]["alt_kind_in_list"],
+            "prune_previous_short_counter_scan_ms_per_run": round(previous_scan_ms),
+            "prune_shipped_short_counter_scan_ms_per_run": pr["empty_short_counter_run_ms"]["shipped_kind_in_list"],
             "no_link_posts_per_day": round(sum(no_link.values())),
             "no_link_cpu_seconds_per_day": round(no_link_cpu, 1),
         }

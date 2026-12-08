@@ -1,45 +1,45 @@
 {
   "src": {
-    "files": 71,
-    "code": 4281,
-    "comment": 1262,
-    "blank": 750,
+    "files": 82,
+    "code": 5158,
+    "comment": 1720,
+    "blank": 860,
     "by_dir": {
       "Admin": {
-        "files": 2,
-        "code": 169
+        "files": 4,
+        "code": 375
       },
       "Core": {
-        "files": 29,
-        "code": 2023
+        "files": 32,
+        "code": 2305
       },
       "Cron": {
         "files": 1,
-        "code": 59
+        "code": 63
       },
       "Data": {
-        "files": 7,
-        "code": 465
+        "files": 11,
+        "code": 687
       },
       "Listener": {
         "files": 1,
-        "code": 13
+        "code": 18
       },
       "Option": {
-        "files": 1,
-        "code": 50
+        "files": 2,
+        "code": 102
       },
       "Service": {
-        "files": 4,
-        "code": 345
+        "files": 5,
+        "code": 426
       },
       "Setup": {
         "files": 1,
-        "code": 92
+        "code": 106
       },
       "Signal": {
         "files": 19,
-        "code": 858
+        "code": 869
       },
       "XF": {
         "files": 6,
@@ -48,14 +48,14 @@
     }
   },
   "tests": {
-    "files": 11,
-    "code": 1476,
-    "comment": 87,
-    "blank": 210,
+    "files": 18,
+    "code": 2324,
+    "comment": 160,
+    "blank": 343,
     "by_dir": {
       "tests": {
-        "files": 11,
-        "code": 1476
+        "files": 18,
+        "code": 2324
       }
     }
   }

@@ -23,7 +23,7 @@ $a->exec('CREATE DATABASE nsx_lock');
 $a->exec('USE nsx_lock');
 $a->exec("CREATE TABLE xf_nsx_tg_counter (
     user_id INT UNSIGNED NOT NULL, counter_hash BINARY(8) NOT NULL, kind TINYINT UNSIGNED NOT NULL,
-    hits SMALLINT UNSIGNED NOT NULL DEFAULT 0, members VARBINARY(64) NOT NULL DEFAULT '',
+    hits SMALLINT UNSIGNED NOT NULL DEFAULT 0, members VARBINARY(128) NOT NULL DEFAULT '',
     first_seen INT UNSIGNED NOT NULL, last_seen INT UNSIGNED NOT NULL,
     PRIMARY KEY (user_id, counter_hash), KEY kind_last_seen (kind, last_seen)
 ) ENGINE=InnoDB");
@@ -62,7 +62,7 @@ function attempt(PDOStatement $stmt, array $params)
     }
 }
 
-$variants = ['shipped: kind <> 2' => 'kind <> 2', 'alternative: kind IN (1,3,4,5,6,7)' => 'kind IN (1,3,4,5,6,7)'];
+$variants = ['previous: kind <> 2' => 'kind <> 2', 'shipped: kind IN (1,3,4,5,6,7)' => 'kind IN (1,3,4,5,6,7)'];
 
 function probe(PDO $a, PDOStatement $upsert, $cond, array $live)
 {

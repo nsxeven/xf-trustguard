@@ -13,8 +13,10 @@
  *   - stand-ins for the XenForo core tables the add-on reads (xf_ip,
  *     xf_change_log) with XenForo 2.2's columns and indexes.
  * Fills them (1M rows per add-on table, 3M IP log rows), then runs the
- * per-check query sequence of Service\Checker with prepared statements and
- * autocommit, records per-query latency, rows touched (Handler_* status
+ * per-check query sequence of Service\Checker with prepared statements:
+ * the reads in autocommit, the writes in one transaction as
+ * Checker::commit() does. Also times the two-query path for link-free
+ * conversations. Records per-query latency, rows touched (Handler_* status
  * deltas) and EXPLAIN, measures the Cron\Prune batch DELETEs, and the
  * on-disk size per row. Drops the database at the end.
  */
@@ -53,8 +55,11 @@ $ddl = [
         last_alert_date INT UNSIGNED NOT NULL DEFAULT 0,
         dampen_until INT UNSIGNED NOT NULL DEFAULT 0,
         contained_at INT UNSIGNED NOT NULL DEFAULT 0,
+        rate_limit_until INT UNSIGNED NOT NULL DEFAULT 0,
+        last_link_at INT UNSIGNED NOT NULL DEFAULT 0,
+        last_report_at INT UNSIGNED NOT NULL DEFAULT 0,
         fingerprints VARBINARY(240) NOT NULL DEFAULT '',
-        countries VARBINARY(40) NOT NULL DEFAULT '',
+        countries VARBINARY(80) NOT NULL DEFAULT '',
         link_items SMALLINT UNSIGNED NOT NULL DEFAULT 0,
         last_seen INT UNSIGNED NOT NULL DEFAULT 0,
         PRIMARY KEY (user_id),
@@ -66,7 +71,7 @@ $ddl = [
         counter_hash BINARY(8) NOT NULL,
         kind TINYINT UNSIGNED NOT NULL,
         hits SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-        members VARBINARY(64) NOT NULL DEFAULT '',
+        members VARBINARY(128) NOT NULL DEFAULT '',
         first_seen INT UNSIGNED NOT NULL,
         last_seen INT UNSIGNED NOT NULL,
         PRIMARY KEY (user_id, counter_hash),
@@ -95,6 +100,20 @@ $ddl = [
         KEY event_date (event_date),
         KEY tier_event_date (tier, event_date),
         KEY review_state_tier_event_date (review_state, tier, event_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
+    // Setup.php: xf_nsx_tg_stat
+    "CREATE TABLE xf_nsx_tg_stat (
+        stat_hour INT UNSIGNED NOT NULL,
+        bucket VARBINARY(16) NOT NULL,
+        hits INT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (stat_hour, bucket)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
+    // Setup.php: xf_nsx_tg_erase
+    "CREATE TABLE xf_nsx_tg_erase (
+        user_id INT UNSIGNED NOT NULL,
+        queued_at INT UNSIGNED NOT NULL,
+        PRIMARY KEY (user_id),
+        KEY queued_at (queued_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
     // XenForo core stand-in: xf_ip (XF 2.2 columns and keys)
     "CREATE TABLE xf_ip (
@@ -164,7 +183,7 @@ $kinds = array_merge(array_fill(0, 31, 1), array_fill(0, 31, 7), array_fill(0, 3
 bulk($pdo, 'xf_nsx_tg_counter', ['user_id', 'counter_hash', 'kind', 'hits', 'members', 'first_seen', 'last_seen'], ROWS, function ($i) use ($kinds) {
     $kind = $kinds[mt_rand(0, count($kinds) - 1)];
     $age = $kind === 2 ? mt_rand(0, 100 * 86400) : mt_rand(0, 8 * 86400);
-    $members = $kind === 1 || $kind === 4 ? '' : random_bytes(4 * ($kind === 6 ? mt_rand(1, 16) : mt_rand(1, 3)));
+    $members = $kind === 1 || $kind === 4 ? '' : random_bytes(8 * ($kind === 6 ? mt_rand(1, 16) : mt_rand(1, 3)));
     $user = ($kind === 7 || $kind === 5) ? 0 : mt_rand(1, IP_USERS * 2);
     return [$user, random_bytes(8), $kind, mt_rand(1, 3), $members, NOW - $age - 3600, NOW - $age];
 });
@@ -222,11 +241,14 @@ $q = [
         . implode(',', array_fill(0, 7, '(?,?,?,?,?,?,?)'))
         . ' ON DUPLICATE KEY UPDATE hits = IF(first_seen = VALUES(first_seen), GREATEST(hits + 1, VALUES(hits)), VALUES(hits)), '
         . 'kind = VALUES(kind), members = VALUES(members), first_seen = VALUES(first_seen), last_seen = VALUES(last_seen)',
-    'state_upsert' => 'INSERT INTO xf_nsx_tg_user_state (user_id, score, score_date, hold_links_until, last_alert_date, dampen_until, contained_at, fingerprints, countries, link_items, last_seen)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?)
-        ON DUPLICATE KEY UPDATE score = VALUES(score), score_date = VALUES(score_date), hold_links_until = VALUES(hold_links_until),
-        last_alert_date = VALUES(last_alert_date), dampen_until = VALUES(dampen_until), contained_at = VALUES(contained_at),
-        fingerprints = VALUES(fingerprints), countries = VALUES(countries), link_items = VALUES(link_items), last_seen = VALUES(last_seen)',
+    // UserStateStore::applyDelta(): three statements inside the commit transaction
+    'state_insert_ignore' => 'INSERT IGNORE INTO xf_nsx_tg_user_state (user_id) VALUES (?)',
+    'state_lock' => 'SELECT * FROM xf_nsx_tg_user_state WHERE user_id = ? FOR UPDATE',
+    'state_update' => 'UPDATE xf_nsx_tg_user_state SET score = ?, score_date = ?, hold_links_until = ?, last_alert_date = ?,
+        dampen_until = ?, contained_at = ?, rate_limit_until = ?, last_link_at = ?, last_report_at = ?,
+        fingerprints = ?, countries = ?, link_items = ?, last_seen = ? WHERE user_id = ?',
+    // Stats::bump()
+    'stat_bump' => 'INSERT INTO xf_nsx_tg_stat (stat_hour, bucket, hits) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE hits = hits + 1',
     'event_insert' => 'INSERT INTO xf_nsx_tg_event (user_id, content_type, content_id, event_date, item_score, user_score, tier, actions, applied, enforced, preset, signals, review_state, reviewed_by, reviewed_date)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
 ];
@@ -234,6 +256,9 @@ $stmts = [];
 foreach ($q as $name => $sql) {
     $stmts[$name] = $pdo->prepare($sql);
 }
+
+/** Names of the statements that run inside Checker::commit()'s transaction, in order. */
+const WRITE_STEPS = ['counters_upsert', 'state_insert_ignore', 'state_lock', 'state_update', 'stat_bump', 'event_insert'];
 
 /** Parameters for one link post by $user (2 links, one on an unlisted domain: 7 counter keys, 2 already stored). */
 function paramsFor($user, $existingHash, $globalHash, $signalJson)
@@ -244,10 +269,10 @@ function paramsFor($user, $existingHash, $globalHash, $signalJson)
     $rows = [];
     $kinds = [1, 3, 2, 1];
     foreach ($userHashes as $i => $h) {
-        array_push($rows, $user, $h, $kinds[$i], 1, $i === 1 ? random_bytes(4) : '', $now, $now);
+        array_push($rows, $user, $h, $kinds[$i], 1, $i === 1 ? random_bytes(8) : '', $now, $now);
     }
     foreach ($globalHashes as $h) {
-        array_push($rows, 0, $h, 7, 1, random_bytes(4), $now, $now);
+        array_push($rows, 0, $h, 7, 1, random_bytes(8), $now, $now);
     }
     return [
         'state_get' => [$user],
@@ -255,7 +280,10 @@ function paramsFor($user, $existingHash, $globalHash, $signalJson)
         'ip_history' => [$user, $now - 92 * 86400, $now - 2 * 86400],
         'counters_fetch' => array_merge([$user], $userHashes, [0], $globalHashes),
         'counters_upsert' => $rows,
-        'state_upsert' => [$user, 12.5, $now, 0, 0, 0, 0, random_bytes(36), '', 41, $now],
+        'state_insert_ignore' => [$user],
+        'state_lock' => [$user],
+        'state_update' => [12.5, $now, 0, 0, 0, 0, 0, $now, 0, random_bytes(36), '', 41, $now, $user],
+        'stat_bump' => [$now - $now % 3600, 'tier0'],
         'event_insert' => [$user, 'post', mt_rand(1, 22000000), $now, 14, 9, 0, '', '', 0, 'normal', $signalJson, 0, 0, 0],
     ];
 }
@@ -269,38 +297,88 @@ function runQuery(PDOStatement $stmt, array $params)
     $stmt->closeCursor();
 }
 
+/**
+ * One check: reads in autocommit, then the writes in one transaction.
+ *
+ * @return array [read ns, write ns (BEGIN to COMMIT), per-statement ns, COMMIT ns]
+ */
+function runCheck(PDO $pdo, array $stmts, array $params, $withEvent = true)
+{
+    $each = [];
+    $reads = 0;
+    foreach ($params as $name => $p) {
+        if (in_array($name, WRITE_STEPS, true)) {
+            continue;
+        }
+        $t0 = hrtime(true);
+        runQuery($stmts[$name], $p);
+        $each[$name] = hrtime(true) - $t0;
+        $reads += $each[$name];
+    }
+    $tw = hrtime(true);
+    $pdo->beginTransaction();
+    foreach (WRITE_STEPS as $name) {
+        if ($name === 'event_insert' && !$withEvent) {
+            continue;
+        }
+        $t0 = hrtime(true);
+        runQuery($stmts[$name], $params[$name]);
+        $each[$name] = hrtime(true) - $t0;
+    }
+    $tc = hrtime(true);
+    $pdo->commit();
+    $end = hrtime(true);
+    return [$reads, $end - $tw, $each, $end - $tc];
+}
+
 // Warm-up
 for ($i = 0; $i < 500; $i++) {
     $s = $sample[mt_rand(0, count($sample) - 1)];
-    foreach (paramsFor((int) $s[0], $s[1], $sampleGlobal[mt_rand(0, count($sampleGlobal) - 1)], $signalJson) as $name => $params) {
-        runQuery($stmts[$name], $params);
-    }
+    runCheck($pdo, $stmts, paramsFor((int) $s[0], $s[1], $sampleGlobal[mt_rand(0, count($sampleGlobal) - 1)], $signalJson));
 }
 
 $lat = array_fill_keys(array_keys($q), []);
 $lat['check_reads'] = [];
 $lat['commit_writes'] = [];
+$lat['commit_writes_no_event'] = [];
+$lat['txn_commit'] = [];
 $t = microtime(true);
 for ($i = 0; $i < $iterations; $i++) {
     $s = $sample[mt_rand(0, count($sample) - 1)];
     $params = paramsFor((int) $s[0], $s[1], $sampleGlobal[mt_rand(0, count($sampleGlobal) - 1)], $signalJson);
-    $reads = 0;
-    $writes = 0;
-    foreach ($params as $name => $p) {
-        $t0 = hrtime(true);
-        runQuery($stmts[$name], $p);
-        $dt = hrtime(true) - $t0;
-        $lat[$name][] = $dt;
-        if (in_array($name, ['counters_upsert', 'state_upsert', 'event_insert'], true)) {
-            $writes += $dt;
-        } else {
-            $reads += $dt;
-        }
+    // Every other check is not logged (no event row), as for most link posts.
+    $withEvent = $i % 2 === 0;
+    list($reads, $writes, $each, $commit) = runCheck($pdo, $stmts, $params, $withEvent);
+    foreach ($each as $name => $ns) {
+        $lat[$name][] = $ns;
     }
     $lat['check_reads'][] = $reads;
-    $lat['commit_writes'][] = $writes;
+    $lat[$withEvent ? 'commit_writes' : 'commit_writes_no_event'][] = $writes;
+    $lat['txn_commit'][] = $commit;
 }
 out(sprintf('%d checks in %.1f s', $iterations, microtime(true) - $t));
+
+// Link-free conversation below the fan-out count: one counter read, one upsert (autocommit).
+$dmFetch = $pdo->prepare('SELECT user_id, counter_hash, kind, hits, members, first_seen, last_seen FROM xf_nsx_tg_counter
+    WHERE (user_id = ? AND counter_hash IN (?))');
+$dmUpsert = $pdo->prepare('INSERT INTO xf_nsx_tg_counter (user_id, counter_hash, kind, hits, members, first_seen, last_seen) VALUES (?,?,?,?,?,?,?)'
+    . ' ON DUPLICATE KEY UPDATE hits = IF(first_seen = VALUES(first_seen), GREATEST(hits + 1, VALUES(hits)), VALUES(hits)), '
+    . 'kind = VALUES(kind), members = VALUES(members), first_seen = VALUES(first_seen), last_seen = VALUES(last_seen)');
+$lat['dm_fast_fetch'] = [];
+$lat['dm_fast_upsert'] = [];
+for ($i = 0; $i < min(5000, $iterations); $i++) {
+    $user = mt_rand(1, IP_USERS);
+    $hash = hash_hmac('sha256', 'dm' . $user, 'k', true);
+    $hash = substr($hash, 0, 8);
+    $now = NOW + mt_rand(0, 3600);
+    $t0 = hrtime(true);
+    runQuery($dmFetch, [$user, $hash]);
+    $t1 = hrtime(true);
+    runQuery($dmUpsert, [$user, $hash, 6, 1, random_bytes(8), $now, $now]);
+    $t2 = hrtime(true);
+    $lat['dm_fast_fetch'][] = $t1 - $t0;
+    $lat['dm_fast_upsert'][] = $t2 - $t1;
+}
 
 function stats(array $ns)
 {
@@ -327,7 +405,9 @@ foreach ($q as $name => $sql) {
         $s = $sample[mt_rand(0, count($sample) - 1)];
         $params = paramsFor((int) $s[0], $s[1], $sampleGlobal[mt_rand(0, count($sampleGlobal) - 1)], $signalJson);
         $pdo->exec('FLUSH STATUS');
+        $pdo->beginTransaction();
         runQuery($stmts[$name], $params[$name]);
+        $pdo->commit();
         foreach ($pdo->query("SHOW SESSION STATUS WHERE Variable_name LIKE 'Handler_%' OR Variable_name = 'Innodb_rows_read'")->fetchAll(PDO::FETCH_KEY_PAIR) as $k => $v) {
             if ((int) $v && $k !== 'Handler_commit' && $k !== 'Handler_prepare' && $k !== 'Handler_external_lock') {
                 $handlers[$k] = (isset($handlers[$k]) ? $handlers[$k] : 0) + (int) $v / 200;
@@ -351,9 +431,17 @@ foreach ($q as $name => $sql) {
 }
 $result['check_reads'] = stats($lat['check_reads']);
 $result['commit_writes'] = stats($lat['commit_writes']);
+$result['commit_writes_no_event'] = stats($lat['commit_writes_no_event']);
+$result['txn_commit'] = stats($lat['txn_commit']);
+$result['dm_fast_path'] = [
+    'fetch' => stats($lat['dm_fast_fetch']),
+    'upsert' => stats($lat['dm_fast_upsert']),
+];
 $total = [];
 foreach ($lat['check_reads'] as $i => $r) {
-    $total[] = $r + $lat['commit_writes'][$i];
+    if (isset($lat['commit_writes'][intdiv($i, 2)]) && $i % 2 === 0) {
+        $total[] = $r + $lat['commit_writes'][intdiv($i, 2)];
+    }
 }
 $result['check_total'] = stats($total);
 
@@ -380,10 +468,10 @@ for ($i = 0; $i < 1100; $i++) {
     }
     $rows = [];
     foreach ($uh as $k => $h) {
-        array_push($rows, $user, $h, $k % 2 ? 3 : 1, 1, $k % 2 ? random_bytes(4) : '', $now, $now);
+        array_push($rows, $user, $h, $k % 2 ? 3 : 1, 1, $k % 2 ? random_bytes(8) : '', $now, $now);
     }
     foreach ($gh as $h) {
-        array_push($rows, 0, $h, 7, 1, random_bytes(4), $now, $now);
+        array_push($rows, 0, $h, 7, 1, random_bytes(8), $now, $now);
     }
     $t0 = hrtime(true);
     runQuery($fetch150, array_merge([$user], $uh, [0], $gh));
@@ -417,14 +505,14 @@ $result['sizes'] = $sizes;
 
 // Cron\Prune jobs, each run as DELETE ... LIMIT 5000 until fewer than 5000 rows go.
 $historyCutoff = NOW - 90 * 86400;
+// Order and conditions as in Prune::jobs(). The previous "kind <> 2" form runs
+// first on half the short rows (7.5 days and older) for comparison.
 $jobs = [
-    'event_older_than_90d' => ['xf_nsx_tg_event', 'event_date < ?', NOW - 90 * 86400],
+    'user_state_idle_90d' => ['xf_nsx_tg_user_state', 'last_seen < ? AND hold_links_until < ' . NOW . ' AND rate_limit_until < ' . NOW . ' AND dampen_until < ' . NOW, $historyCutoff],
+    'previous_short_counters_kind_not_2' => ['xf_nsx_tg_counter', 'kind <> 2 AND last_seen < ?', NOW - 7 * 86400 - 43200],
+    'short_counters_kind_in_list' => ['xf_nsx_tg_counter', 'kind IN (1,3,4,5,6,7) AND last_seen < ?', NOW - 7 * 86400],
     'domain_counters_unused_90d' => ['xf_nsx_tg_counter', 'kind = 2 AND last_seen < ?', $historyCutoff],
-    'short_counters_older_7d' => ['xf_nsx_tg_counter', 'kind <> 2 AND last_seen < ?', NOW - 7 * 86400 - 43200],
-    // Not in the add-on: same job with the kinds listed, so both parts of the
-    // (kind, last_seen) index bound the range. Deletes the rest (7-7.5 days).
-    'short_counters_alt_kind_in_list' => ['xf_nsx_tg_counter', 'kind IN (1,3,4,5,6,7) AND last_seen < ?', NOW - 7 * 86400],
-    'user_state_idle_90d' => ['xf_nsx_tg_user_state', 'last_seen < ? AND hold_links_until < ' . NOW . ' AND dampen_until < ' . NOW, $historyCutoff],
+    'event_older_than_90d' => ['xf_nsx_tg_event', 'event_date < ?', NOW - 90 * 86400],
 ];
 foreach ($jobs as $name => $job) {
     list($table, $where, $cutoff) = $job;
@@ -458,7 +546,7 @@ foreach ($jobs as $name => $job) {
     $result['prune'][$name]['empty_run_ms'] = round((hrtime(true) - $t0) / 1e6, 2);
 }
 // Both short-counter variants once more on an already-pruned table (the usual hourly case).
-foreach (['shipped_kind_not_2' => 'kind <> 2', 'alt_kind_in_list' => 'kind IN (1,3,4,5,6,7)'] as $name => $cond) {
+foreach (['previous_kind_not_2' => 'kind <> 2', 'shipped_kind_in_list' => 'kind IN (1,3,4,5,6,7)'] as $name => $cond) {
     $del = $pdo->prepare("DELETE FROM xf_nsx_tg_counter WHERE $cond AND last_seen < ? LIMIT 5000");
     $runs = [];
     for ($i = 0; $i < 5; $i++) {

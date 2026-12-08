@@ -2,9 +2,9 @@
     "php": "7.4.33",
     "iterations": 20000,
     "median_us": {
-        "settings": 1.5,
-        "engine": 25.5,
-        "prepare": 45.2,
-        "total": 73.1
+        "settings": 1,
+        "engine": 25.4,
+        "prepare": 49.1,
+        "total": 76.1
     }
 }

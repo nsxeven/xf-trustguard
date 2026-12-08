@@ -65,7 +65,8 @@ class BenchForum extends Forum
     {
         $ops = [
             'q_quote' => 0, 'q_secret' => 0, 'q_state' => 0, 'q_change_log' => 0,
-            'q_ip' => 0, 'q_counters' => 0, 'w_counters' => 0, 'w_state' => 0, 'w_event' => 0,
+            'q_ip' => 0, 'q_counters' => 0, 'w_counters' => 0, 'w_state' => 0, 'w_stat' => 0, 'w_event' => 0,
+            'q_fanout' => 0, 'w_fanout' => 0,
             'counter_keys' => 0, 'counter_rows_found' => 0, 'counter_rows_written' => 0, 'counter_rows_new' => 0,
         ];
         $external = 0; // ns spent in the in-memory database stand-ins
@@ -111,7 +112,32 @@ class BenchForum extends Forum
         $tPrepared = hrtime(true);
 
         $verdict = null;
+        $fanOutRows = null;
         if ($prepared && !$isExempt) {
+            // Checker: link-free conversations only touch the fan-out counter.
+            $fanOutRows = $engine->fanOutGate($prepared, $userId, function (array $keys) use (&$ops, &$external) {
+                $s = hrtime(true);
+                $ops['q_fanout']++;
+                $rows = [];
+                foreach ($keys as $key) {
+                    $id = HistoryPlanner::key($key[0], $key[1]);
+                    if (isset($this->counters[$id])) {
+                        $rows[$id] = $this->counters[$id];
+                    }
+                }
+                $external += hrtime(true) - $s;
+                return $rows;
+            }, $this->now);
+            if ($fanOutRows !== null) {
+                $s = hrtime(true);
+                $ops['w_fanout']++;
+                foreach ($fanOutRows as $row) {
+                    $this->counters[HistoryPlanner::key($row['user_id'], $row['counter_hash'])] = $row;
+                }
+                $external += hrtime(true) - $s;
+            }
+        }
+        if ($prepared && !$isExempt && $fanOutRows === null) {
             // UserStateStore::get()
             $ops['q_state']++;
             $state = isset($this->states[$userId]) ? $this->states[$userId] : Engine::STATE_DEFAULTS;
@@ -173,14 +199,12 @@ class BenchForum extends Forum
                     $this->counters[$id] = $row;
                 }
             }
-            $ops['w_state']++;
-            if (isset($verdict->pending['delta']) && class_exists('NSX\TrustGuard\Core\StateMerge')) {
-                // Newer engines return a delta that UserStateStore::applyDelta() merges under a row lock.
-                $current = isset($this->states[$userId]) ? $this->states[$userId] : [];
-                $this->states[$userId] = \NSX\TrustGuard\Core\StateMerge::apply($current, $verdict->pending['delta']);
-            } else {
-                $this->states[$userId] = $verdict->pending['state'];
-            }
+            // UserStateStore::applyDelta(): INSERT IGNORE, SELECT ... FOR UPDATE, UPDATE
+            $ops['w_state'] += 3;
+            $current = isset($this->states[$userId]) ? $this->states[$userId] : [];
+            $this->states[$userId] = \NSX\TrustGuard\Core\StateMerge::apply($current, $verdict->pending['delta']);
+            // Stats::bump() for the tier counters
+            $ops['w_stat']++;
             $external += hrtime(true) - $s;
 
             if ($verdict->isWorthLogging($settings->float('logMinScore'))) {

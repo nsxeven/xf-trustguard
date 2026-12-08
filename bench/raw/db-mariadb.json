@@ -2,11 +2,11 @@
     "iterations": 10000,
     "queries": {
         "state_get": {
-            "median_us": 183.6,
-            "p95_us": 383.8,
-            "p99_us": 585.6,
-            "max_us": 13023.1,
-            "mean_us": 212.9,
+            "median_us": 167.8,
+            "p95_us": 325.4,
+            "p99_us": 459.2,
+            "max_us": 3350.1,
+            "mean_us": 183.3,
             "handler_per_call": {
                 "Handler_read_key": 1
             },
@@ -23,17 +23,17 @@
             ]
         },
         "change_log": {
-            "median_us": 233.2,
-            "p95_us": 508.3,
-            "p99_us": 760.6,
-            "max_us": 4028.5,
-            "mean_us": 278,
+            "median_us": 215.2,
+            "p95_us": 404.4,
+            "p99_us": 570.5,
+            "max_us": 8819.8,
+            "mean_us": 237.4,
             "handler_per_call": {
                 "Handler_read_key": 1,
                 "Handler_read_rnd_next": 1,
-                "Handler_icp_attempts": 0,
-                "Handler_icp_match": 0,
-                "Handler_read_next": 0,
+                "Handler_icp_attempts": 0.1,
+                "Handler_icp_match": 0.1,
+                "Handler_read_next": 0.1,
                 "Handler_read_rnd": 0,
                 "Handler_tmp_write": 0
             },
@@ -50,11 +50,11 @@
             ]
         },
         "ip_history": {
-            "median_us": 157.3,
-            "p95_us": 365.6,
-            "p99_us": 553.4,
-            "max_us": 2770.1,
-            "mean_us": 190.5,
+            "median_us": 145.1,
+            "p95_us": 278.1,
+            "p99_us": 408.8,
+            "max_us": 8404.8,
+            "mean_us": 164.6,
             "handler_per_call": {
                 "Handler_read_key": 1,
                 "Handler_read_prev": 2.5
@@ -66,17 +66,17 @@
                     "possible_keys": "user_id_log_date,log_date",
                     "key": "user_id_log_date",
                     "key_len": "8",
-                    "rows": "1",
+                    "rows": "2",
                     "Extra": "Using where"
                 }
             ]
         },
         "counters_fetch": {
-            "median_us": 148.4,
-            "p95_us": 396.3,
-            "p99_us": 592.6,
-            "max_us": 5270.1,
-            "mean_us": 190,
+            "median_us": 137.1,
+            "p95_us": 326.2,
+            "p99_us": 520.7,
+            "max_us": 21693.5,
+            "mean_us": 175.1,
             "handler_per_call": {
                 "Handler_read_key": 7
             },
@@ -93,11 +93,11 @@
             ]
         },
         "counters_upsert": {
-            "median_us": 1948.3,
-            "p95_us": 4767.4,
-            "p99_us": 10249.9,
-            "max_us": 120414.9,
-            "mean_us": 2384.1,
+            "median_us": 202.8,
+            "p95_us": 454.9,
+            "p99_us": 698.5,
+            "max_us": 67473.1,
+            "mean_us": 292.8,
             "handler_per_call": {
                 "Handler_read_key": 2,
                 "Handler_update": 2,
@@ -105,12 +105,56 @@
             },
             "explain": []
         },
-        "state_upsert": {
-            "median_us": 1842.9,
-            "p95_us": 5200.2,
-            "p99_us": 10176.6,
-            "max_us": 63363.6,
-            "mean_us": 2305.4,
+        "state_insert_ignore": {
+            "median_us": 72.3,
+            "p95_us": 152.3,
+            "p99_us": 227.7,
+            "max_us": 9359.7,
+            "mean_us": 85.7,
+            "handler_per_call": {
+                "Handler_write": 1
+            },
+            "explain": []
+        },
+        "state_lock": {
+            "median_us": 94.8,
+            "p95_us": 195.5,
+            "p99_us": 285.3,
+            "max_us": 1884.3,
+            "mean_us": 110.1,
+            "handler_per_call": {
+                "Handler_read_key": 1
+            },
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_user_state",
+                    "type": "const",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "rows": "1",
+                    "Extra": ""
+                }
+            ]
+        },
+        "state_update": {
+            "median_us": 105.7,
+            "p95_us": 233.6,
+            "p99_us": 346.1,
+            "max_us": 2925.5,
+            "mean_us": 125.7,
+            "handler_per_call": {
+                "Handler_read_key": 1,
+                "Handler_update": 1
+            },
+            "explain": []
+        },
+        "stat_bump": {
+            "median_us": 69.8,
+            "p95_us": 149.3,
+            "p99_us": 222.8,
+            "max_us": 2210.8,
+            "mean_us": 83.4,
             "handler_per_call": {
                 "Handler_read_key": 1,
                 "Handler_update": 1,
@@ -119,29 +163,29 @@
             "explain": []
         },
         "event_insert": {
-            "median_us": 1841.4,
-            "p95_us": 4675.4,
-            "p99_us": 9880.8,
-            "max_us": 67310.5,
-            "mean_us": 2242.1,
+            "median_us": 83.7,
+            "p95_us": 178.6,
+            "p99_us": 257.7,
+            "max_us": 2316.1,
+            "mean_us": 100,
             "handler_per_call": {
                 "Handler_write": 1
             },
             "explain": []
         },
         "counters_fetch_150_keys": {
-            "median_us": 535.7,
-            "p95_us": 877.1,
-            "p99_us": 1207,
-            "max_us": 2123.1,
-            "mean_us": 583.6
+            "median_us": 635.8,
+            "p95_us": 1169.3,
+            "p99_us": 1575.6,
+            "max_us": 2390.6,
+            "mean_us": 722.2
         },
         "counters_upsert_150_rows": {
-            "median_us": 2776.2,
-            "p95_us": 3724.6,
-            "p99_us": 15121.9,
-            "max_us": 40453.3,
-            "mean_us": 3156.4
+            "median_us": 2857.8,
+            "p95_us": 4932.7,
+            "p99_us": 18116.6,
+            "max_us": 31733.4,
+            "mean_us": 3430.7
         }
     },
     "server": "11.4.14-MariaDB",
@@ -153,25 +197,55 @@
         "log_bin": "OFF"
     },
     "check_reads": {
-        "median_us": 756.5,
-        "p95_us": 1527.1,
-        "p99_us": 2100.2,
-        "max_us": 13620.5,
-        "mean_us": 871.4
+        "median_us": 690,
+        "p95_us": 1240.6,
+        "p99_us": 1774.9,
+        "max_us": 22329.2,
+        "mean_us": 760.4
     },
     "commit_writes": {
-        "median_us": 5621.9,
-        "p95_us": 17859.1,
-        "p99_us": 28963.5,
-        "max_us": 152971.6,
-        "mean_us": 6931.5
+        "median_us": 2609.4,
+        "p95_us": 8717.3,
+        "p99_us": 17889.4,
+        "max_us": 123395.6,
+        "mean_us": 3669.3
+    },
+    "commit_writes_no_event": {
+        "median_us": 2503.4,
+        "p95_us": 8828.3,
+        "p99_us": 16542.6,
+        "max_us": 121957.7,
+        "mean_us": 3542
+    },
+    "txn_commit": {
+        "median_us": 1821.8,
+        "p95_us": 7857.8,
+        "p99_us": 16591.3,
+        "max_us": 61796.6,
+        "mean_us": 2798.1
+    },
+    "dm_fast_path": {
+        "fetch": {
+            "median_us": 167.2,
+            "p95_us": 425.5,
+            "p99_us": 670.7,
+            "max_us": 27238.5,
+            "mean_us": 228.3
+        },
+        "upsert": {
+            "median_us": 1734.4,
+            "p95_us": 2103,
+            "p99_us": 3322.6,
+            "max_us": 27655,
+            "mean_us": 1834.7
+        }
     },
     "check_total": {
-        "median_us": 6557.3,
-        "p95_us": 18851.5,
-        "p99_us": 29794.2,
-        "max_us": 153857.7,
-        "mean_us": 7803
+        "median_us": 3329.4,
+        "p95_us": 9730,
+        "p99_us": 19858.1,
+        "max_us": 125800.7,
+        "mean_us": 4430.6
     },
     "sizes": {
         "xf_change_log": {
@@ -187,100 +261,44 @@
             "bytes_per_row": 172
         },
         "xf_nsx_tg_counter": {
-            "rows": 1211900,
-            "data_mb": 81.6,
+            "rows": 1216812,
+            "data_mb": 90.6,
             "index_mb": 40.6,
-            "bytes_per_row": 106
+            "bytes_per_row": 113
+        },
+        "xf_nsx_tg_erase": {
+            "rows": 0,
+            "data_mb": 0,
+            "index_mb": 0,
+            "bytes_per_row": 32768
         },
         "xf_nsx_tg_event": {
-            "rows": 1010700,
+            "rows": 1005700,
             "data_mb": 196.7,
             "index_mb": 92.2,
-            "bytes_per_row": 300
+            "bytes_per_row": 301
+        },
+        "xf_nsx_tg_stat": {
+            "rows": 2,
+            "data_mb": 0,
+            "index_mb": 0,
+            "bytes_per_row": 8192
         },
         "xf_nsx_tg_user_state": {
             "rows": 1000000,
-            "data_mb": 186.7,
+            "data_mb": 199.7,
             "index_mb": 19.5,
-            "bytes_per_row": 216
+            "bytes_per_row": 230
         }
     },
     "prune": {
-        "event_older_than_90d": {
-            "rows_deleted": 100248,
-            "batches": 21,
-            "total_ms": 1875.9,
-            "ms_per_5000_batch_median": 77.3,
-            "us_per_row": 18.71,
-            "empty_run_ms": 2.02,
-            "explain": [
-                {
-                    "table": "xf_nsx_tg_event",
-                    "type": "range",
-                    "key": "event_date",
-                    "rows": "221188",
-                    "Extra": "Using where"
-                }
-            ]
-        },
-        "domain_counters_unused_90d": {
-            "rows_deleted": 3907,
-            "batches": 1,
-            "total_ms": 787.2,
-            "ms_per_5000_batch_median": 787.2,
-            "us_per_row": 201.49,
-            "empty_run_ms": 0.59,
-            "explain": [
-                {
-                    "table": "xf_nsx_tg_counter",
-                    "type": "range",
-                    "key": "kind_last_seen",
-                    "rows": "3907",
-                    "Extra": "Using where"
-                }
-            ]
-        },
-        "short_counters_older_7d": {
-            "rows_deleted": 58537,
-            "batches": 12,
-            "total_ms": 10668.3,
-            "ms_per_5000_batch_median": 709.9,
-            "us_per_row": 182.25,
-            "empty_run_ms": 1941.68,
-            "explain": [
-                {
-                    "table": "xf_nsx_tg_counter",
-                    "type": "range",
-                    "key": "kind_last_seen",
-                    "rows": "1171792",
-                    "Extra": "Using where"
-                }
-            ]
-        },
-        "short_counters_alt_kind_in_list": {
-            "rows_deleted": 58334,
-            "batches": 12,
-            "total_ms": 426.6,
-            "ms_per_5000_batch_median": 35.9,
-            "us_per_row": 7.31,
-            "empty_run_ms": 3.97,
-            "explain": [
-                {
-                    "table": "xf_nsx_tg_counter",
-                    "type": "range",
-                    "key": "kind_last_seen",
-                    "rows": "117795",
-                    "Extra": "Using where"
-                }
-            ]
-        },
         "user_state_idle_90d": {
-            "rows_deleted": 99284,
+            "rows_deleted": 99282,
             "batches": 20,
-            "total_ms": 2891.6,
-            "ms_per_5000_batch_median": 47.9,
-            "us_per_row": 29.12,
-            "empty_run_ms": 4.51,
+            "total_ms": 2966,
+            "ms_per_5000_batch_median": 51.7,
+            "us_per_row": 29.87,
+            "empty_run_ms": 4.25,
             "explain": [
                 {
                     "table": "xf_nsx_tg_user_state",
@@ -291,9 +309,77 @@
                 }
             ]
         },
+        "previous_short_counters_kind_not_2": {
+            "rows_deleted": 58580,
+            "batches": 12,
+            "total_ms": 12080.3,
+            "ms_per_5000_batch_median": 725.6,
+            "us_per_row": 206.22,
+            "empty_run_ms": 2071.04,
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_counter",
+                    "type": "range",
+                    "key": "kind_last_seen",
+                    "rows": "1196643",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "short_counters_kind_in_list": {
+            "rows_deleted": 58390,
+            "batches": 12,
+            "total_ms": 494.2,
+            "ms_per_5000_batch_median": 37.1,
+            "us_per_row": 8.46,
+            "empty_run_ms": 3.34,
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_counter",
+                    "type": "range",
+                    "key": "kind_last_seen",
+                    "rows": "115170",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "domain_counters_unused_90d": {
+            "rows_deleted": 3911,
+            "batches": 1,
+            "total_ms": 39.8,
+            "ms_per_5000_batch_median": 39.8,
+            "us_per_row": 10.17,
+            "empty_run_ms": 0.46,
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_counter",
+                    "type": "range",
+                    "key": "kind_last_seen",
+                    "rows": "7818",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "event_older_than_90d": {
+            "rows_deleted": 100248,
+            "batches": 21,
+            "total_ms": 3706.3,
+            "ms_per_5000_batch_median": 86.7,
+            "us_per_row": 36.97,
+            "empty_run_ms": 1.18,
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_event",
+                    "type": "range",
+                    "key": "event_date",
+                    "rows": "221188",
+                    "Extra": "Using where"
+                }
+            ]
+        },
         "empty_short_counter_run_ms": {
-            "shipped_kind_not_2": 1866.85,
-            "alt_kind_in_list": 0.09
+            "previous_kind_not_2": 1671.4,
+            "shipped_kind_in_list": 0.08
         }
     }
 }

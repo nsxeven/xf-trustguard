@@ -243,7 +243,8 @@ printf("%-15s %6s %8s %8s %8s %9s %8s %7s  %s\n", 'category', 'n', 'med us', 'p9
 foreach ($out['categories'] as $category => $c) {
     $o = $c['ops_avg'];
     $reads = $o['q_quote'] + $o['q_secret'] + $o['q_state'] + $o['q_change_log'] + $o['q_ip'] + $o['q_counters'];
-    $writes = $o['w_counters'] + $o['w_state'] + $o['w_event'];
+    $reads += $o['q_fanout'];
+    $writes = $o['w_counters'] + $o['w_state'] + $o['w_stat'] + $o['w_event'] + $o['w_fanout'];
     printf("%-15s %6d %8.1f %8.1f %8.1f %9.1f %8.1f %7.1f  %.2f/%.2f\n", $category, $c['n'], $c['us']['median'], $c['us']['p95'],
         $c['us']['p99'], $c['us']['max'], $c['us']['mean'], $c['mem_kb']['median'], $reads, $writes);
 }
