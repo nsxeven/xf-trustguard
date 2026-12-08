@@ -199,7 +199,7 @@ class MustCatchTest extends TestCase
 
     public function testC16DenyListAlwaysReviewed()
     {
-        $forum = new Forum(['denyDomains' => 'evil-cdn.example']);
+        $forum = new Forum(['denyDomains' => '*.evil-cdn.example']);
         $userId = $forum->trust($forum->veteranWithLinks(120));
         $verdict = $forum->reply($userId, 'Here is a long and friendly message with a link https://files.evil-cdn.example/a');
         $this->assertTierAtLeast(1, $verdict, 'C16');

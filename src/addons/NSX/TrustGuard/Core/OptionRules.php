@@ -14,7 +14,8 @@ class OptionRules
     const MAX_LIST_LINES = 500;
 
     /**
-     * Domain list: one host per line, at most MAX_LIST_LINES lines. Lines are
+     * Domain list: one host per line, at most MAX_LIST_LINES lines, each an
+     * exact host or "*.host" for the host and its subdomains. Lines are
      * lowercased, trimmed and de-duplicated; invalid hosts are rejected.
      */
     public static function domainList(&$value)
@@ -24,8 +25,8 @@ class OptionRules
             return sprintf('At most %d entries are allowed.', self::MAX_LIST_LINES);
         }
         foreach ($lines as $line) {
-            if (!HostInspector::isValidHostName(HostInspector::toAscii($line))) {
-                return sprintf('"%s" is not a valid domain name.', $line);
+            if (Settings::domainEntry($line) === null) {
+                return sprintf('"%s" is not a valid domain name. Use example.com, or *.example.com to include subdomains.', $line);
             }
         }
         $value = implode("\n", $lines);

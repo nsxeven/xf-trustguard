@@ -46,7 +46,7 @@
   <phrase title="option.nsxTgAllowRepeatFactor" version_id="10070" version_string="0.1.0"><![CDATA[Repeats on allow-listed hosts: multiplier]]></phrase>
   <phrase title="option.nsxTgAnchorMismatchPoints" version_id="10070" version_string="0.1.0"><![CDATA[Link text shows another domain (points)]]></phrase>
   <phrase title="option.nsxTgArchiveExtensions" version_id="10070" version_string="0.1.0"><![CDATA[Archive file extensions]]></phrase>
-  <phrase title="option.nsxTgArchivePoints" version_id="10070" version_string="0.1.0"><![CDATA[Archive on an unlisted host (points)]]></phrase>
+  <phrase title="option.nsxTgArchivePoints" version_id="10070" version_string="0.1.0"><![CDATA[Archive link (points)]]></phrase>
   <phrase title="option.nsxTgContainmentEnabled" version_id="10070" version_string="0.1.0"><![CDATA[Allow tier 4 containment]]></phrase>
   <phrase title="option.nsxTgCountryHeader" version_id="10070" version_string="0.1.0"><![CDATA[Country header name]]></phrase>
   <phrase title="option.nsxTgCrossAccountCap" version_id="10070" version_string="0.1.0"><![CDATA[Cap on points from other accounts (points)]]></phrase>
@@ -152,18 +152,18 @@
   <phrase title="option_explain.nsxTgAlertEmail" version_id="10070" version_string="0.1.0"><![CDATA[Where tier 3 alerts go. Leave empty for no email; events are always on the review page. Default: empty.]]></phrase>
   <phrase title="option_explain.nsxTgAllowCreditCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 10 points.]]></phrase>
   <phrase title="option_explain.nsxTgAllowCreditPoints" version_id="10070" version_string="0.1.0"><![CDATA[Subtracted per allow-listed domain. Can cancel link points only, never behaviour or account points. Default: 5 points.]]></phrase>
-  <phrase title="option_explain.nsxTgAllowDomains" version_id="10070" version_string="0.1.0"><![CDATA[Known file and store hosts. A small credit; repeats still count at a reduced rate. Your forum's own domain is always internal. Default: 18 entries.]]></phrase>
+  <phrase title="option_explain.nsxTgAllowDomains" version_id="10070" version_string="0.1.0"><![CDATA[Known file and store hosts. Only a small credit: file, disguise and look-alike checks still apply and repeats count at a reduced rate. Your forum's own domain is always internal. Default: 18 entries.]]></phrase>
   <phrase title="option_explain.nsxTgAllowRepeatFactor" version_id="10070" version_string="0.1.0"><![CDATA[0.5 counts allow-listed repeats at half. Default: 0.5.]]></phrase>
   <phrase title="option_explain.nsxTgAnchorMismatchPoints" version_id="10070" version_string="0.1.0"><![CDATA[The visible link text names a different domain from the real target. Default: 15 points.]]></phrase>
   <phrase title="option_explain.nsxTgArchiveExtensions" version_id="10070" version_string="0.1.0"><![CDATA[One per line, without the dot. Default: 3 entries.]]></phrase>
-  <phrase title="option_explain.nsxTgArchivePoints" version_id="10070" version_string="0.1.0"><![CDATA[.zip, .rar or .7z outside the allow list. Default: 6 points.]]></phrase>
+  <phrase title="option_explain.nsxTgArchivePoints" version_id="10070" version_string="0.1.0"><![CDATA[.zip, .rar or .7z links on any host, allow-listed or not. Default: 6 points.]]></phrase>
   <phrase title="option_explain.nsxTgContainmentEnabled" version_id="10070" version_string="0.1.0"><![CDATA[Needs a quarantine group (under Trusted groups & exemptions). Leave off until tier 3 rarely catches innocent members. Default: Off.]]></phrase>
   <phrase title="option_explain.nsxTgCountryHeader" version_id="10070" version_string="0.1.0"><![CDATA[Empty turns the country check off. Behind Cloudflare with IP geolocation, enter CF-IPCountry. Only use a header your proxy always sets. Default: empty.]]></phrase>
   <phrase title="option_explain.nsxTgCrossAccountCap" version_id="10070" version_string="0.1.0"><![CDATA[Shared-link and shared-layout points are limited to this unless the member shows risk of their own. Default: 8 points.]]></phrase>
   <phrase title="option_explain.nsxTgDampenerDays" version_id="10070" version_string="0.1.0"><![CDATA[How long a cleared member's scores are reduced. Default: 7 days.]]></phrase>
   <phrase title="option_explain.nsxTgDampenerMultiplier" version_id="10070" version_string="0.1.0"><![CDATA[0.5 halves a cleared member's scores. Default: 0.5.]]></phrase>
   <phrase title="option_explain.nsxTgDenyDomainPoints" version_id="10070" version_string="0.1.0"><![CDATA[A deny-listed link always goes to review as well, whatever the score. Default: 40 points.]]></phrase>
-  <phrase title="option_explain.nsxTgDenyDomains" version_id="10070" version_string="0.1.0"><![CDATA[Confirmed malicious domains. Any non-staff link to these goes to review. Default: empty.]]></phrase>
+  <phrase title="option_explain.nsxTgDenyDomains" version_id="10070" version_string="0.1.0"><![CDATA[Confirmed malicious domains. Use *.example.com to include subdomains. Default: empty.]]></phrase>
   <phrase title="option_explain.nsxTgDmFanoutCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 30 points.]]></phrase>
   <phrase title="option_explain.nsxTgDmFanoutExtraPoints" version_id="10070" version_string="0.1.0"><![CDATA[Default: 2 points.]]></phrase>
   <phrase title="option_explain.nsxTgDmFanoutMinRecipients" version_id="10070" version_string="0.1.0"><![CDATA[Distinct people in new conversations within the hour, this one included. Default: 5.]]></phrase>
@@ -247,7 +247,7 @@
   <phrase title="option_explain.nsxTgStructurePoints" version_id="10070" version_string="0.1.0"><![CDATA[When a post template is reused by one member or several accounts. Default: 12 points.]]></phrase>
   <phrase title="option_explain.nsxTgStructureUserMinCount" version_id="10070" version_string="0.1.0"><![CDATA[Default: 3.]]></phrase>
   <phrase title="option_explain.nsxTgStructureWindowHours" version_id="10070" version_string="0.1.0"><![CDATA[Default: 24 hours.]]></phrase>
-  <phrase title="option_explain.nsxTgSuspiciousTldPoints" version_id="10070" version_string="0.1.0"><![CDATA[Hosts outside the allow list on a TLD from the list. Default: 5 points.]]></phrase>
+  <phrase title="option_explain.nsxTgSuspiciousTldPoints" version_id="10070" version_string="0.1.0"><![CDATA[Hosts on a TLD from the suspicious TLD list, allow-listed or not. Default: 5 points.]]></phrase>
   <phrase title="option_explain.nsxTgSuspiciousTlds" version_id="10070" version_string="0.1.0"><![CDATA[One TLD per line, without the dot. Default: 10 entries.]]></phrase>
   <phrase title="option_explain.nsxTgTier1" version_id="10070" version_string="0.1.0"><![CDATA[The post or thread goes to the approval queue; a conversation is refused with a neutral message. Default: 25 points.]]></phrase>
   <phrase title="option_explain.nsxTgTier2" version_id="10070" version_string="0.1.0"><![CDATA[Also holds every link post from this member for review for the hold period below. Default: 45 points.]]></phrase>
@@ -272,7 +272,7 @@
   <phrase title="option_group_description.nsxTgAdvanced" version_id="10070" version_string="0.1.0"><![CDATA[Caps, time windows, counts and the Heightened values. The defaults suit most boards.]]></phrase>
   <phrase title="option_group_description.nsxTgDm" version_id="10070" version_string="0.1.0"><![CDATA[Conversations started with many different people in a short time. Only the sender is scored.]]></phrase>
   <phrase title="option_group_description.nsxTgLinks" version_id="10070" version_string="0.1.0"><![CDATA[Points for what the links themselves look like. Set any value to 0 to turn that check off.]]></phrase>
-  <phrase title="option_group_description.nsxTgLists" version_id="10070" version_string="0.1.0"><![CDATA[One entry per line. Domains also cover their subdomains; Unicode domains are fine.]]></phrase>
+  <phrase title="option_group_description.nsxTgLists" version_id="10070" version_string="0.1.0"><![CDATA[One entry per line. example.com matches that host (with or without www.); *.example.com also covers its subdomains.]]></phrase>
   <phrase title="option_group_description.nsxTgPrivacy" version_id="10070" version_string="0.1.0"><![CDATA[How long TrustGuard keeps its log and hashed history. An hourly cron deletes older rows.]]></phrase>
   <phrase title="option_group_description.nsxTgRepeats" version_id="10070" version_string="0.1.0"><![CDATA[Points for posting the same thing again and again, across threads or across accounts.]]></phrase>
   <phrase title="option_group_description.nsxTgStatus" version_id="10070" version_string="0.1.0"><![CDATA[Switch TrustGuard off, run it in shadow mode, or let it act; pick the Normal or Heightened preset.]]></phrase>

@@ -3,15 +3,23 @@
  * Admin domain lists: allow, deny, shorteners, suspicious TLDs, file types,
  * protected brands.
  *
- * Built once per check from Settings and shared by the link signals. A list
- * entry matches the exact host or the registrable domain, so "mega.nz" on the
- * allow list also covers "www.mega.nz".
+ * Built once per check from Settings and shared by the link signals.
+ * Host lists match the exact host; a leading "www." is ignored on both
+ * sides. An entry written as "*.example.com" also covers every subdomain
+ * of example.com. Registrable domains are not guessed here, so an entry
+ * never reaches further than the admin wrote it.
+ *
+ * The allow list only gives a small score credit (Signal\UnlistedDomain)
+ * and a reduced repeat weight. It never turns off the file, disguise,
+ * suspicious-TLD or look-alike checks.
  */
 
 namespace NSX\TrustGuard\Core;
 
 class DomainLists
 {
+    const WILDCARD = '*.';
+
     private $allow;
     private $deny;
     private $shorteners;
@@ -33,17 +41,17 @@ class DomainLists
 
     public function isAllowed(Link $link)
     {
-        return isset($this->allow[$link->host]) || isset($this->allow[$link->domain]);
+        return self::matches($this->allow, $link->host);
     }
 
     public function isDenied(Link $link)
     {
-        return isset($this->deny[$link->host]) || isset($this->deny[$link->domain]);
+        return self::matches($this->deny, $link->host);
     }
 
     public function isShortener(Link $link)
     {
-        return isset($this->shorteners[$link->host]) || isset($this->shorteners[$link->domain]);
+        return self::matches($this->shorteners, $link->host);
     }
 
     public function hasSuspiciousTld(Link $link)
@@ -67,5 +75,36 @@ class DomainLists
     public function brands()
     {
         return array_keys($this->brands);
+    }
+
+    /**
+     * Exact host (ignoring "www."), or a "*.parent" entry for the host or
+     * one of its parent domains.
+     *
+     * @param array  $set  Entry => true, from Settings::lineSet().
+     * @param string $host ASCII host.
+     */
+    public static function matches(array $set, $host)
+    {
+        if (!$set || $host === '') {
+            return false;
+        }
+        $host = self::stripWww($host);
+        if (isset($set[$host])) {
+            return true;
+        }
+        $labels = explode('.', $host);
+        while (count($labels) >= 2) {
+            if (isset($set[self::WILDCARD . implode('.', $labels)])) {
+                return true;
+            }
+            array_shift($labels);
+        }
+        return false;
+    }
+
+    public static function stripWww($host)
+    {
+        return strpos($host, 'www.') === 0 ? substr($host, 4) : $host;
     }
 }

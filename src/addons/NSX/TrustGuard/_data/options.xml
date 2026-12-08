@@ -299,17 +299,17 @@ pixeldrain.com
 gofile.io
 mediafire.com
 workupload.com
-itch.io
-patreon.com
+*.itch.io
+*.patreon.com
 subscribestar.adult
 subscribestar.com
-steampowered.com
-steamcommunity.com
+*.steampowered.com
+*.steamcommunity.com
 github.com
 discord.com
 discord.gg
 discordapp.com
-youtube.com
+*.youtube.com
 youtu.be]]></default_value>
     <edit_format_params><![CDATA[rows=10]]></edit_format_params>
     <relation group_id="nsxTgLists" display_order="10"/>

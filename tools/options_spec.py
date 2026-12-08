@@ -89,9 +89,9 @@ GROUPS = [
          ("shortenerPoints", "Link shortener or locker (points)", "Hosts from the shortener list.", points()),
          ("rawIpPoints", "Raw IP address (points)", "Links to an IP address, including decimal and hex forms.", points()),
          ("punycodePoints", "Non-Latin or punycode host (points)", "Hosts with xn-- labels or non-ASCII characters.", points()),
-         ("suspiciousTldPoints", "Suspicious TLD (points)", "Hosts outside the allow list on a TLD from the list.", points()),
+         ("suspiciousTldPoints", "Suspicious TLD (points)", "Hosts on a TLD from the suspicious TLD list, allow-listed or not.", points()),
          ("executablePoints", "Executable file (points)", "Links ending in .exe, .scr, .apk and similar.", points()),
-         ("archivePoints", "Archive on an unlisted host (points)", ".zip, .rar or .7z outside the allow list.", points()),
+         ("archivePoints", "Archive link (points)", ".zip, .rar or .7z links on any host, allow-listed or not.", points()),
          ("obfuscatedPoints", "Disguised link (points)",
           "hxxp, [.] or (dot) tricks, user@host links and invisible characters inside a URL.", points()),
          ("anchorMismatchPoints", "Link text shows another domain (points)",
@@ -153,12 +153,12 @@ GROUPS = [
          ("logStaff", "Log staff posts", "Score and log staff and exempt members (never actioned).", ONOFF),
      ]),
     ("nsxTgLists", "Domain lists",
-     "One entry per line. Domains also cover their subdomains; Unicode domains are fine.", [
+     "One entry per line. example.com matches that host (with or without www.); *.example.com also covers its subdomains.", [
          ("allowDomains", "Allow list",
-          "Known file and store hosts. A small credit; repeats still count at a reduced rate. Your forum's "
-          "own domain is always internal.", lines(10, "domainList")),
+          "Known file and store hosts. Only a small credit: file, disguise and look-alike checks still apply and "
+          "repeats count at a reduced rate. Your forum's own domain is always internal.", lines(10, "domainList")),
          ("denyDomains", "Deny list",
-          "Confirmed malicious domains. Any non-staff link to these goes to review.", lines(6, "domainList")),
+          "Confirmed malicious domains. Use *.example.com to include subdomains.", lines(6, "domainList")),
          ("shortenerDomains", "Link shorteners and lockers", "Hosts that hide the real destination.", lines(6, "domainList")),
          ("suspiciousTlds", "Suspicious TLDs", "One TLD per line, without the dot.", lines(4, "wordList")),
          ("protectedBrands", "Protected brand names",

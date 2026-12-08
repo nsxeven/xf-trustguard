@@ -64,7 +64,7 @@ class Settings
         'logMinScore' => 10,
 
         // Lists (one entry per line)
-        'allowDomains' => "mega.nz\nmega.io\npixeldrain.com\ngofile.io\nmediafire.com\nworkupload.com\nitch.io\npatreon.com\nsubscribestar.adult\nsubscribestar.com\nsteampowered.com\nsteamcommunity.com\ngithub.com\ndiscord.com\ndiscord.gg\ndiscordapp.com\nyoutube.com\nyoutu.be",
+        'allowDomains' => "mega.nz\nmega.io\npixeldrain.com\ngofile.io\nmediafire.com\nworkupload.com\n*.itch.io\n*.patreon.com\nsubscribestar.adult\nsubscribestar.com\n*.steampowered.com\n*.steamcommunity.com\ngithub.com\ndiscord.com\ndiscord.gg\ndiscordapp.com\n*.youtube.com\nyoutu.be",
         'denyDomains' => '',
         'shortenerDomains' => "bit.ly\nt.ly\ncutt.ly\nis.gd\ntinyurl.com\nshorturl.at\nrb.gy\ngoo.gl\now.ly\nt.co\nrebrand.ly\nadf.ly\nouo.io\nshrinkme.io\nlinkvertise.com",
         'suspiciousTlds' => "zip\nmov\ntop\nxyz\nclick\ncfd\nsbs\nrest\nlol\nicu",
@@ -243,7 +243,9 @@ class Settings
 
     /**
      * A newline-separated option as a lowercase set (value => true). Domain
-     * lists are converted to ASCII so Unicode entries match "xn--" hosts.
+     * lists are converted to ASCII so Unicode entries match "xn--" hosts;
+     * a leading "www." is dropped and a leading "*." is kept as the
+     * subdomain wildcard (see DomainLists::matches()).
      */
     public function lineSet($key)
     {
@@ -254,8 +256,8 @@ class Settings
         $set = [];
         foreach (self::splitLines((string) $this->raw($key)) as $line) {
             if ($isDomainList) {
-                $line = HostInspector::toAscii($line);
-                if (!HostInspector::isValidHostName($line)) {
+                $line = self::domainEntry($line);
+                if ($line === null) {
                     continue;
                 }
             }
@@ -265,6 +267,20 @@ class Settings
             }
         }
         return $this->listCache[$key] = $set;
+    }
+
+    /**
+     * One domain-list line in matching form, or null when it is not a host
+     * name: "*.Bücher.example" gives "*.xn--bcher-kva.example".
+     */
+    public static function domainEntry($line)
+    {
+        $wildcard = strpos($line, DomainLists::WILDCARD) === 0;
+        $host = HostInspector::toAscii($wildcard ? substr($line, 2) : $line);
+        if (!HostInspector::isValidHostName($host)) {
+            return null;
+        }
+        return ($wildcard ? DomainLists::WILDCARD : '') . DomainLists::stripWww($host);
     }
 
     /**

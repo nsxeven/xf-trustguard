@@ -5,14 +5,17 @@
  * Each host label is read as Unicode ("xn--" labels decoded), then the whole
  * label (hyphens removed) and each hyphen-separated part are folded to a
  * "skeleton": common Cyrillic/Greek homoglyphs and look-alike digits become
- * Latin letters. On a host outside the allow list it fires when:
- *   - a whole label is a brand ("f95zone.cc"),
+ * Latin letters. It fires when:
+ *   - a whole label is a brand ("f95zone.cc"), unless the host is on the
+ *     allow list (the brand's real domains),
  *   - a hyphen part is a brand of 7+ letters ("discord-nitro.gift"); short
  *     brands such as "mega" are common words inside names ("mega-games"),
  *   - a part folds to a brand but is spelled differently ("f95z0ne",
  *     "f95zоne" with a Cyrillic о),
  *   - a part is one edit or one swap of neighbouring letters away from a
  *     brand of 9+ letters ("pixeldrian").
+ * The allow list only excuses a correctly spelled brand; homoglyph and
+ * misspelled hosts fire even when allow-listed.
  */
 
 namespace NSX\TrustGuard\Signal;
@@ -66,10 +69,10 @@ class LookalikeDomain implements SignalInterface
         }
 
         foreach ($context->links as $link) {
-            if ($link->isRawIp || $context->lists->isAllowed($link)) {
+            if ($link->isRawIp) {
                 continue;
             }
-            $brand = $this->matchBrand($link->host, $brands);
+            $brand = $this->matchBrand($link->host, $brands, $context->lists->isAllowed($link));
             if ($brand !== null) {
                 return new Hit($points, sprintf('Host imitates "%s"', $brand));
             }
@@ -86,11 +89,12 @@ class LookalikeDomain implements SignalInterface
     }
 
     /**
-     * @param string $host   ASCII host.
-     * @param array  $brands brand => skeleton
+     * @param string $host       ASCII host.
+     * @param array  $brands     brand => skeleton
+     * @param bool   $allowPlain True for allow-listed hosts: correct spelling is fine.
      * @return string|null The imitated brand.
      */
-    public function matchBrand($host, array $brands)
+    public function matchBrand($host, array $brands, $allowPlain = false)
     {
         $labels = explode('.', $host);
         array_pop($labels);
@@ -108,7 +112,7 @@ class LookalikeDomain implements SignalInterface
             }
 
             foreach ($candidates as $candidate) {
-                $brand = $this->matchPart($candidate[0], $candidate[1], $brands);
+                $brand = $this->matchPart($candidate[0], $candidate[1], $brands, $allowPlain);
                 if ($brand !== null) {
                     return $brand;
                 }
@@ -139,7 +143,7 @@ class LookalikeDomain implements SignalInterface
             && $a[$diff[0]] === $b[$diff[1]] && $a[$diff[1]] === $b[$diff[0]];
     }
 
-    private function matchPart($part, $isWholeLabel, array $brands)
+    private function matchPart($part, $isWholeLabel, array $brands, $allowPlain)
     {
         if ($part === '') {
             return null;
@@ -151,7 +155,7 @@ class LookalikeDomain implements SignalInterface
         foreach ($brands as $brand => $brandSkeleton) {
             $length = strlen($brand);
             if ($part === $brand) {
-                if ($isWholeLabel || $length >= self::PLAIN_PART_MIN_BRAND) {
+                if (!$allowPlain && ($isWholeLabel || $length >= self::PLAIN_PART_MIN_BRAND)) {
                     return $brand;
                 }
                 continue;

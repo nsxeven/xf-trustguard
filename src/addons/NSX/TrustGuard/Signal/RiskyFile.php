@@ -39,7 +39,7 @@ class RiskyFile implements SignalInterface
         foreach ($context->links as $link) {
             if ($lists->isExecutable($link)) {
                 $found['executable .' . $link->extension] = $s->float('executablePoints');
-            } elseif ($lists->isArchive($link) && !$lists->isAllowed($link)) {
+            } elseif ($lists->isArchive($link)) {
                 $found['archive .' . $link->extension] = $s->float('archivePoints');
             }
         }

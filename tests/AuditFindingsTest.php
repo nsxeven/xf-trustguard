@@ -7,8 +7,11 @@
 
 namespace NSX\TrustGuard\Tests;
 
+use NSX\TrustGuard\Core\ActionLadder;
+use NSX\TrustGuard\Core\DomainLists;
 use NSX\TrustGuard\Core\Draft;
-use NSX\TrustGuard\Core\Engine;
+use NSX\TrustGuard\Core\OptionRules;
+use NSX\TrustGuard\Core\Settings;
 use NSX\TrustGuard\Core\StateMerge;
 use NSX\TrustGuard\Tests\Support\Forum;
 use PHPUnit\Framework\TestCase;
@@ -46,6 +49,78 @@ class AuditFindingsTest extends TestCase
         $this->assertSame($now + 86400, $late['hold_links_until']);
         $this->assertGreaterThanOrEqual($state['score'], $late['score']);
         $this->assertSame($now, $late['score_date'], 'an older request does not move the clock back');
+    }
+
+    // TG-AUD-03: list entries match exact hosts; "*." opts into subdomains
+
+    public function testAud03ListsMatchExactHostsUnlessWildcarded()
+    {
+        $set = [];
+        foreach (['mega.nz', '*.itch.io', 'www.evil.example'] as $line) {
+            $set[Settings::domainEntry($line)] = true;
+        }
+        $this->assertTrue(DomainLists::matches($set, 'mega.nz'));
+        $this->assertTrue(DomainLists::matches($set, 'www.mega.nz'), 'www. is ignored');
+        $this->assertFalse(DomainLists::matches($set, 'files.mega.nz'), 'no subdomains without *.');
+        $this->assertFalse(DomainLists::matches($set, 'mega.nz.evil.com'));
+        $this->assertTrue(DomainLists::matches($set, 'itch.io'), '*.itch.io covers itch.io');
+        $this->assertTrue(DomainLists::matches($set, 'somedev.itch.io'));
+        $this->assertFalse(DomainLists::matches($set, 'notitch.io'));
+        $this->assertTrue(DomainLists::matches($set, 'evil.example'), 'www. stripped from entries too');
+
+        $value = "*.Example.com\nmega.nz";
+        $this->assertNull(OptionRules::domainList($value));
+        $bad = "*.\n";
+        $this->assertNotNull(OptionRules::domainList($bad));
+        $bad = "ex*mple.com";
+        $this->assertNotNull(OptionRules::domainList($bad));
+    }
+
+    public function testAud03DenyListNeedsWildcardForSubdomains()
+    {
+        $forum = new Forum(['denyDomains' => 'evil.example']);
+        $this->assertTrue($forum->reply($forum->veteranWithLinks(10), 'see https://evil.example/a')->result->denied);
+        $this->assertFalse($forum->reply($forum->veteranWithLinks(11), 'see https://cdn.evil.example/a')->result->denied);
+
+        $forum = new Forum(['denyDomains' => '*.evil.example']);
+        $this->assertTrue($forum->reply($forum->veteranWithLinks(12), 'see https://cdn.evil.example/a')->result->denied);
+    }
+
+    // TG-AUD-04: the allow list is a credit only
+
+    public function testAud04ArchivesOnAllowListedFileHostsStillScoreButStayBelowReports()
+    {
+        $hosts = [
+            'https://mega.nz/file/AbC123/archive.zip',
+            'https://pixeldrain.com/api/file/AbC123/game.rar',
+            'https://gofile.io/d/AbC123/build.7z',
+            'https://www.mediafire.com/file/abc123/patch.zip',
+            'https://workupload.com/file/AbC123/mod.zip',
+        ];
+        foreach ($hosts as $i => $url) {
+            $forum = new Forum();
+            $verdict = $forum->reply($forum->veteranWithLinks(20 + $i), "Updated build for the new version, enjoy: $url");
+            $this->assertArrayHasKey('risky_file', $verdict->result->hits, $url);
+            $this->assertLessThan(2, $verdict->tier, "single archive from an aged account: $url");
+        }
+    }
+
+    public function testAud04AllowListDoesNotHideExecutablesDisguisesOrLookalikes()
+    {
+        $forum = new Forum(['allowDomains' => "*.f95z0ne.com\nmega.nz"]);
+        $userId = $forum->veteranWithLinks(30);
+
+        $exe = $forum->reply($userId, 'installer here https://mega.nz/file/x/setup.exe');
+        $this->assertArrayHasKey('risky_file', $exe->result->hits);
+
+        $look = $forum->reply($userId, 'login here https://login.f95z0ne.com/');
+        $this->assertArrayHasKey('lookalike_domain', $look->result->hits, 'misspelled brand is not excused by the allow list');
+
+        $hidden = $forum->reply($userId, 'mirror hxxps://mega[.]nz/file/x');
+        $this->assertArrayHasKey('obfuscated_link', $hidden->result->hits);
+
+        $real = $forum->reply($userId, 'real one https://mega.nz/folder/abc');
+        $this->assertArrayNotHasKey('lookalike_domain', $real->result->hits, 'correct spelling on an allow-listed host is fine');
     }
 
     // Helpers

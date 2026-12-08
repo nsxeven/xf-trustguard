@@ -46,7 +46,7 @@ class RiskyHost implements SignalInterface
             if ($link->isPunycode) {
                 $found['punycode host'] = $s->float('punycodePoints');
             }
-            if ($lists->hasSuspiciousTld($link) && !$lists->isAllowed($link)) {
+            if ($lists->hasSuspiciousTld($link)) {
                 $found['suspicious TLD'] = $s->float('suspiciousTldPoints');
             }
         }
