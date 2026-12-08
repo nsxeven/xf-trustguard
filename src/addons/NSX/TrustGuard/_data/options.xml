@@ -1,0 +1,737 @@
+<?xml version="1.0" encoding="utf-8"?>
+<options>
+  <option option_id="nsxTgMode" edit_format="radio" data_type="string" advanced="0">
+    <default_value><![CDATA[shadow]]></default_value>
+    <edit_format_params><![CDATA[off={{ phrase('nsx_tg_mode_off') }}
+shadow={{ phrase('nsx_tg_mode_shadow') }}
+enforce={{ phrase('nsx_tg_mode_enforce') }}]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="101"/>
+  </option>
+  <option option_id="nsxTgPreset" edit_format="radio" data_type="string" advanced="0">
+    <default_value><![CDATA[normal]]></default_value>
+    <edit_format_params><![CDATA[normal={{ phrase('nsx_tg_preset_normal') }}
+heightened={{ phrase('nsx_tg_preset_heightened') }}]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="102"/>
+  </option>
+  <option option_id="nsxTgLogStaff" edit_format="onoff" data_type="boolean" advanced="0">
+    <default_value><![CDATA[0]]></default_value>
+    <relation group_id="nsxTrustGuard" display_order="103"/>
+  </option>
+  <option option_id="nsxTgExemptGroupIds" edit_format="textbox" data_type="string" advanced="0">
+    <default_value></default_value>
+    <relation group_id="nsxTrustGuard" display_order="104"/>
+  </option>
+  <option option_id="nsxTgTrustedGroupIds" edit_format="textbox" data_type="string" advanced="0">
+    <default_value></default_value>
+    <relation group_id="nsxTrustGuard" display_order="105"/>
+  </option>
+  <option option_id="nsxTgTrustedMultiplier" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[0.3]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=1
+step=0.1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="106"/>
+  </option>
+  <option option_id="nsxTgHeightenedTrustedMultiplier" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[0.5]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=1
+step=0.1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="107"/>
+  </option>
+  <option option_id="nsxTgOwnThreadMultiplier" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[0.2]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=1
+step=0.1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="108"/>
+  </option>
+  <option option_id="nsxTgNodeMultipliers" edit_format="textbox" data_type="string" advanced="0">
+    <default_value></default_value>
+    <edit_format_params><![CDATA[rows=4]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="109"/>
+  </option>
+  <option option_id="nsxTgTier1" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[25]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=500]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="201"/>
+  </option>
+  <option option_id="nsxTgTier2" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[45]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=500]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="202"/>
+  </option>
+  <option option_id="nsxTgTier3" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[65]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=500]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="203"/>
+  </option>
+  <option option_id="nsxTgTier4" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[85]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=500]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="204"/>
+  </option>
+  <option option_id="nsxTgHeightenedTier1" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[18]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=500]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="205"/>
+  </option>
+  <option option_id="nsxTgHeightenedTier2" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[35]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=500]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="206"/>
+  </option>
+  <option option_id="nsxTgHeightenedTier3" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[50]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=500]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="207"/>
+  </option>
+  <option option_id="nsxTgHeightenedTier4" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[70]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=500]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="208"/>
+  </option>
+  <option option_id="nsxTgHeightenedWeightFactor" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[1.5]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=3
+step=0.1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="209"/>
+  </option>
+  <option option_id="nsxTgHalfLifeHours" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[24]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=720]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="210"/>
+  </option>
+  <option option_id="nsxTgHeightenedHalfLifeHours" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[72]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=720]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="211"/>
+  </option>
+  <option option_id="nsxTgUserScoreShare" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[0.5]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=1
+step=0.1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="212"/>
+  </option>
+  <option option_id="nsxTgHoldLinksHours" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[24]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=720]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="301"/>
+  </option>
+  <option option_id="nsxTgAlertEmail" edit_format="textbox" data_type="string" advanced="0">
+    <default_value></default_value>
+    <relation group_id="nsxTrustGuard" display_order="302"/>
+  </option>
+  <option option_id="nsxTgAlertCooldownHours" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[6]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=168]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="303"/>
+  </option>
+  <option option_id="nsxTgContainmentEnabled" edit_format="onoff" data_type="boolean" advanced="0">
+    <default_value><![CDATA[0]]></default_value>
+    <relation group_id="nsxTrustGuard" display_order="304"/>
+  </option>
+  <option option_id="nsxTgQuarantineGroupId" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[0]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=1000000]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="305"/>
+  </option>
+  <option option_id="nsxTgDampenerDays" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[7]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=90]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="306"/>
+  </option>
+  <option option_id="nsxTgDampenerMultiplier" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[0.5]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=1
+step=0.1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="307"/>
+  </option>
+  <option option_id="nsxTgLogRetentionDays" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[90]]></default_value>
+    <edit_format_params><![CDATA[min=30
+max=365]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="401"/>
+  </option>
+  <option option_id="nsxTgHistoryRetentionDays" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[90]]></default_value>
+    <edit_format_params><![CDATA[min=7
+max=365]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="402"/>
+  </option>
+  <option option_id="nsxTgAllowDomains" edit_format="textbox" data_type="string" advanced="0">
+    <default_value><![CDATA[mega.nz
+mega.io
+pixeldrain.com
+gofile.io
+mediafire.com
+workupload.com
+itch.io
+patreon.com
+subscribestar.adult
+subscribestar.com
+steampowered.com
+steamcommunity.com
+github.com
+discord.com
+discord.gg
+discordapp.com
+youtube.com
+youtu.be]]></default_value>
+    <edit_format_params><![CDATA[rows=10]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="501"/>
+  </option>
+  <option option_id="nsxTgDenyDomains" edit_format="textbox" data_type="string" advanced="0">
+    <default_value></default_value>
+    <edit_format_params><![CDATA[rows=6]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="502"/>
+  </option>
+  <option option_id="nsxTgShortenerDomains" edit_format="textbox" data_type="string" advanced="0">
+    <default_value><![CDATA[bit.ly
+t.ly
+cutt.ly
+is.gd
+tinyurl.com
+shorturl.at
+rb.gy
+goo.gl
+ow.ly
+t.co
+rebrand.ly
+adf.ly
+ouo.io
+shrinkme.io
+linkvertise.com]]></default_value>
+    <edit_format_params><![CDATA[rows=6]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="503"/>
+  </option>
+  <option option_id="nsxTgSuspiciousTlds" edit_format="textbox" data_type="string" advanced="0">
+    <default_value><![CDATA[zip
+mov
+top
+xyz
+click
+cfd
+sbs
+rest
+lol
+icu]]></default_value>
+    <edit_format_params><![CDATA[rows=6]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="504"/>
+  </option>
+  <option option_id="nsxTgExecutableExtensions" edit_format="textbox" data_type="string" advanced="0">
+    <default_value><![CDATA[exe
+scr
+msi
+bat
+cmd
+ps1
+vbs
+js
+jar
+lnk
+apk
+dll
+iso
+img]]></default_value>
+    <edit_format_params><![CDATA[rows=6]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="505"/>
+  </option>
+  <option option_id="nsxTgArchiveExtensions" edit_format="textbox" data_type="string" advanced="0">
+    <default_value><![CDATA[zip
+rar
+7z]]></default_value>
+    <edit_format_params><![CDATA[rows=3]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="506"/>
+  </option>
+  <option option_id="nsxTgProtectedBrands" edit_format="textbox" data_type="string" advanced="0">
+    <default_value><![CDATA[f95zone
+patreon
+subscribestar
+discord
+steam
+mega
+pixeldrain
+gofile]]></default_value>
+    <edit_format_params><![CDATA[rows=6]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="507"/>
+  </option>
+  <option option_id="nsxTgRepeatUrlPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[8]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="601"/>
+  </option>
+  <option option_id="nsxTgRepeatUrlExtraPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[4]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="602"/>
+  </option>
+  <option option_id="nsxTgRepeatUrlCap" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[24]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="603"/>
+  </option>
+  <option option_id="nsxTgRepeatUrlMinCount" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[3]]></default_value>
+    <edit_format_params><![CDATA[min=2
+max=100]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="604"/>
+  </option>
+  <option option_id="nsxTgRepeatUrlWindowHours" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[24]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=720]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="605"/>
+  </option>
+  <option option_id="nsxTgSharedUrlPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[12]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="606"/>
+  </option>
+  <option option_id="nsxTgSharedUrlMinUsers" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[3]]></default_value>
+    <edit_format_params><![CDATA[min=2
+max=16]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="607"/>
+  </option>
+  <option option_id="nsxTgDomainSpreadPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[10]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="701"/>
+  </option>
+  <option option_id="nsxTgDomainSpreadMinThreads" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[3]]></default_value>
+    <edit_format_params><![CDATA[min=2
+max=16]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="702"/>
+  </option>
+  <option option_id="nsxTgDomainSpreadWindowHours" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[24]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=720]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="703"/>
+  </option>
+  <option option_id="nsxTgNearDuplicatePoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[8]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="801"/>
+  </option>
+  <option option_id="nsxTgNearDuplicateExtraPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[4]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="802"/>
+  </option>
+  <option option_id="nsxTgNearDuplicateCap" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[20]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="803"/>
+  </option>
+  <option option_id="nsxTgNearDuplicateDistance" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[3]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=16]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="804"/>
+  </option>
+  <option option_id="nsxTgNearDuplicateWindowHours" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[24]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=720]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="805"/>
+  </option>
+  <option option_id="nsxTgStructurePoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[12]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="901"/>
+  </option>
+  <option option_id="nsxTgStructureUserMinCount" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[3]]></default_value>
+    <edit_format_params><![CDATA[min=2
+max=100]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="902"/>
+  </option>
+  <option option_id="nsxTgStructureGlobalMinUsers" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[3]]></default_value>
+    <edit_format_params><![CDATA[min=2
+max=16]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="903"/>
+  </option>
+  <option option_id="nsxTgStructureWindowHours" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[24]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=720]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="904"/>
+  </option>
+  <option option_id="nsxTgLinkCountPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[3]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1001"/>
+  </option>
+  <option option_id="nsxTgLinkCountMaxDomains" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[4]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=50]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1002"/>
+  </option>
+  <option option_id="nsxTgLinkCountCap" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[12]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1003"/>
+  </option>
+  <option option_id="nsxTgLinkOnlyPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[5]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1004"/>
+  </option>
+  <option option_id="nsxTgNewDomainPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[3]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1101"/>
+  </option>
+  <option option_id="nsxTgNewDomainCap" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[9]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1102"/>
+  </option>
+  <option option_id="nsxTgFirstLinkPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[8]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1103"/>
+  </option>
+  <option option_id="nsxTgShortenerPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[10]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1201"/>
+  </option>
+  <option option_id="nsxTgRawIpPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[15]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1202"/>
+  </option>
+  <option option_id="nsxTgPunycodePoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[12]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1203"/>
+  </option>
+  <option option_id="nsxTgSuspiciousTldPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[5]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1204"/>
+  </option>
+  <option option_id="nsxTgRiskyHostCap" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[30]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1205"/>
+  </option>
+  <option option_id="nsxTgExecutablePoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[12]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1301"/>
+  </option>
+  <option option_id="nsxTgArchivePoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[6]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1302"/>
+  </option>
+  <option option_id="nsxTgRiskyFileCap" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[18]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1303"/>
+  </option>
+  <option option_id="nsxTgObfuscatedPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[12]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1401"/>
+  </option>
+  <option option_id="nsxTgInvisibleCharPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[5]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1402"/>
+  </option>
+  <option option_id="nsxTgAnchorMismatchPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[15]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1403"/>
+  </option>
+  <option option_id="nsxTgObfuscationCap" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[20]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1404"/>
+  </option>
+  <option option_id="nsxTgLookalikePoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[25]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1501"/>
+  </option>
+  <option option_id="nsxTgDenyDomainPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[100]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1601"/>
+  </option>
+  <option option_id="nsxTgUnlistedDomainPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[4]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1602"/>
+  </option>
+  <option option_id="nsxTgUnlistedDomainCap" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[12]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1603"/>
+  </option>
+  <option option_id="nsxTgAllowCreditPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[5]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=50
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1604"/>
+  </option>
+  <option option_id="nsxTgAllowCreditCap" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[10]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=50
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1605"/>
+  </option>
+  <option option_id="nsxTgNewAccount7dPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[15]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1701"/>
+  </option>
+  <option option_id="nsxTgNewAccount30dPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[8]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1702"/>
+  </option>
+  <option option_id="nsxTgNewAccount90dPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[3]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1703"/>
+  </option>
+  <option option_id="nsxTgLowMessage5Points" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[10]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1704"/>
+  </option>
+  <option option_id="nsxTgLowMessage20Points" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[4]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1705"/>
+  </option>
+  <option option_id="nsxTgDormantDays" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[180]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=3650]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1801"/>
+  </option>
+  <option option_id="nsxTgDormantPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[12]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1802"/>
+  </option>
+  <option option_id="nsxTgLongDormantDays" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[365]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=3650]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1803"/>
+  </option>
+  <option option_id="nsxTgLongDormantPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[18]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1804"/>
+  </option>
+  <option option_id="nsxTgPasswordChangePoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[10]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1901"/>
+  </option>
+  <option option_id="nsxTgPasswordChangeHours" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[72]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=720]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1902"/>
+  </option>
+  <option option_id="nsxTgEmailChangePoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[12]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1903"/>
+  </option>
+  <option option_id="nsxTgEmailChangeDays" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[7]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=30]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="1904"/>
+  </option>
+  <option option_id="nsxTgNewNetworkPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[6]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="2001"/>
+  </option>
+  <option option_id="nsxTgNewNetworkHistoryDays" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[90]]></default_value>
+    <edit_format_params><![CDATA[min=7
+max=365]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="2002"/>
+  </option>
+  <option option_id="nsxTgNewCountryPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[10]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="2003"/>
+  </option>
+  <option option_id="nsxTgCountryHeader" edit_format="textbox" data_type="string" advanced="0">
+    <default_value></default_value>
+    <relation group_id="nsxTrustGuard" display_order="2004"/>
+  </option>
+  <option option_id="nsxTgDmFanoutPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[10]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="2101"/>
+  </option>
+  <option option_id="nsxTgDmFanoutExtraPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[2]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="2102"/>
+  </option>
+  <option option_id="nsxTgDmFanoutCap" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[30]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="2103"/>
+  </option>
+  <option option_id="nsxTgDmFanoutMinRecipients" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[5]]></default_value>
+    <edit_format_params><![CDATA[min=2
+max=16]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="2104"/>
+  </option>
+  <option option_id="nsxTgDmFanoutWindowHours" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[1]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=168]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="2105"/>
+  </option>
+  <option option_id="nsxTgEditLinkPoints" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[8]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="2201"/>
+  </option>
+  <option option_id="nsxTgEditLinkOldPostDays" edit_format="spinbox" data_type="unsigned_integer" advanced="0">
+    <default_value><![CDATA[30]]></default_value>
+    <edit_format_params><![CDATA[min=1
+max=3650]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="2202"/>
+  </option>
+  <option option_id="nsxTgEditLinkCap" edit_format="spinbox" data_type="unsigned_numeric" advanced="0">
+    <default_value><![CDATA[16]]></default_value>
+    <edit_format_params><![CDATA[min=0
+max=150
+step=1]]></edit_format_params>
+    <relation group_id="nsxTrustGuard" display_order="2203"/>
+  </option>
+</options>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<admin_permission>
+  <permission admin_permission_id="nsxTrustGuard" display_order="5000"/>
+</admin_permission>

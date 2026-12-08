@@ -1,0 +1,17 @@
+{
+    "legacy_addon_id": "",
+    "title": "TrustGuard",
+    "description": "Risk scoring for link spam posted from taken-over aged accounts. Starts in shadow mode (log only).",
+    "version_id": 1000010,
+    "version_string": "0.1.0",
+    "dev": "NSX Studios",
+    "dev_url": "",
+    "faq_url": "",
+    "support_url": "",
+    "extra_urls": [],
+    "require": {
+        "XF": [2020070, "XenForo 2.2.0+"],
+        "php": ["7.2.0", "PHP 7.2.0+"]
+    },
+    "icon": "fa-shield-alt"
+}

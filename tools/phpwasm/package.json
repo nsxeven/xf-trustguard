@@ -1,0 +1,14 @@
+{
+  "name": "trustguard-php-wasm",
+  "private": true,
+  "description": "Runs the TrustGuard tests and php -l inside php-wasm on machines without a PHP install.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node phprun.js ../.. tests/run.php 7.4 && node phprun.js ../.. tests/run.php 8.3",
+    "lint": "node phplint.js ../.. 7.4 && node phplint.js ../.. 8.3"
+  },
+  "dependencies": {
+    "@php-wasm/node": "3.1.68",
+    "@php-wasm/universal": "3.1.68"
+  }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<class_extensions>
+  <extension from_class="XF\Service\Thread\Replier" to_class="NSX\TrustGuard\XF\Service\Thread\Replier" execute_order="10" active="1"/>
+  <extension from_class="XF\Service\Thread\Creator" to_class="NSX\TrustGuard\XF\Service\Thread\Creator" execute_order="10" active="1"/>
+  <extension from_class="XF\Service\Post\Editor" to_class="NSX\TrustGuard\XF\Service\Post\Editor" execute_order="10" active="1"/>
+  <extension from_class="XF\Service\Conversation\Creator" to_class="NSX\TrustGuard\XF\Service\Conversation\Creator" execute_order="10" active="1"/>
+  <extension from_class="XF\Service\Conversation\Replier" to_class="NSX\TrustGuard\XF\Service\Conversation\Replier" execute_order="10" active="1"/>
+</class_extensions>

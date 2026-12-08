@@ -1,0 +1,5 @@
+<mail:subject>{{ phrase('nsx_tg_alert_subject', {'name': $username, 'tier': $tier}) }}</mail:subject>
+
+<p>{{ phrase('nsx_tg_alert_body', {'name': $username, 'id': $userId, 'tier': $tier, 'score': $score, 'event': $eventId}) }}</p>
+
+<p><a href="{$reviewUrl}">{$reviewUrl}</a></p>

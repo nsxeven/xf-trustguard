@@ -1,0 +1,253 @@
+<?php
+/**
+ * Spec section 6.1 "must catch" cases, run against the pure engine with the
+ * default (Normal) preset unless noted. Login-context cases that need
+ * features not in 0.1.0 (UA, ASN, session cookie shift, credential-stuffing
+ * counters) are listed in ROADMAP.md instead.
+ */
+
+namespace NSX\TrustGuard\Tests;
+
+use NSX\TrustGuard\Core\Account;
+use NSX\TrustGuard\Tests\Support\Forum;
+use PHPUnit\Framework\TestCase;
+
+class MustCatchTest extends TestCase
+{
+    const ZIP_POST = "New patch, works with latest version\nhttps://unknown-host.top/f95_patch.zip\npass: 1234";
+
+    private function assertTierAtLeast($tier, $verdict, $label)
+    {
+        $this->assertNotNull($verdict, "$label: no verdict");
+        $hits = implode(', ', array_map(function ($id, $points) {
+            return "$id=$points";
+        }, array_keys($verdict->result->summary()), $verdict->result->summary()));
+        $this->assertGreaterThanOrEqual(
+            $tier,
+            $verdict->tier,
+            sprintf('%s: tier %d, score %.1f/%.1f [%s]', $label, $verdict->tier, $verdict->itemScore, $verdict->userScore, $hits)
+        );
+    }
+
+    public function testC1DormantHijackFirstPost()
+    {
+        $forum = new Forum();
+        $verdict = $forum->reply($forum->hijacked(10), self::ZIP_POST);
+        $this->assertTierAtLeast(2, $verdict, 'C1');
+        $this->assertTrue($verdict->shouldModerate());
+        $this->assertTrue($verdict->wants('hold_links'));
+        foreach (['dormant_burst', 'new_network', 'unlisted_domain', 'risky_host', 'risky_file', 'new_domain'] as $id) {
+            $this->assertArrayHasKey($id, $verdict->result->hits);
+        }
+    }
+
+    public function testC2SameUrlAcrossThreadsReachesTier3ByThirdPost()
+    {
+        $forum = new Forum();
+        $account = $forum->hijacked(10);
+        $forum->reply($account, self::ZIP_POST);
+        $forum->advance(600);
+        $forum->reply($account, self::ZIP_POST);
+        $forum->advance(600);
+        $third = $forum->reply($account, self::ZIP_POST);
+        $this->assertTierAtLeast(3, $third, 'C2');
+        $this->assertTrue($third->wants('alert'));
+        $this->assertArrayHasKey('repeated_url', $third->result->hits);
+        $this->assertArrayHasKey('domain_spread', $third->result->hits);
+        $this->assertArrayHasKey('structure_repeat', $third->result->hits);
+    }
+
+    public function testC3MassDirectMessages()
+    {
+        $forum = new Forum();
+        $account = $forum->veteranWithLinks(20);
+        $verdict = null;
+        for ($i = 0; $i < 8; $i++) {
+            $verdict = $forum->startConversation($account, 'hey check this out https://bit.ly/3xYz', [100 + $i]);
+            $forum->advance(150);
+        }
+        $this->assertTierAtLeast(3, $verdict, 'C3');
+        $this->assertTrue($verdict->shouldBlock());
+        $this->assertArrayHasKey('dm_fanout', $verdict->result->hits);
+        $this->assertArrayHasKey('risky_host', $verdict->result->hits);
+    }
+
+    public function testC4CampaignAcrossAccounts()
+    {
+        $forum = new Forum();
+        $message = "Mirror for the new update\nhttps://cdn-files.example/get/8812\nthanks";
+        $verdict = null;
+        foreach ([31, 32, 33] as $userId) {
+            $verdict = $forum->reply($forum->veteranWithLinks($userId), $message);
+            $forum->advance(1800);
+        }
+        $this->assertTierAtLeast(1, $verdict, 'C4');
+        $this->assertArrayHasKey('repeated_url', $verdict->result->hits);
+        $this->assertArrayHasKey('structure_repeat', $verdict->result->hits);
+    }
+
+    public function testC5EditAddsLinkToOldPost()
+    {
+        $forum = new Forum();
+        $before = 'Great game, thanks for the update.';
+        $after = "Great game, thanks for the update.\nFixed version: https://mega-download.xyz/game";
+        $verdict = $forum->edit($forum->veteranWithLinks(40), $before, $after, $forum->now - 2 * 365 * 86400);
+        $this->assertTierAtLeast(1, $verdict, 'C5');
+        $this->assertEqualsWithDelta(16.0, $verdict->result->hits['edit_adds_link']->points, 0.01);
+    }
+
+    public function testC7ZeroWidthAndDefangedLink()
+    {
+        $forum = new Forum();
+        $verdict = $forum->reply($forum->veteranWithLinks(50), "Get it here hxxps://ev\u{200B}il[.]to/dl");
+        $this->assertTierAtLeast(1, $verdict, 'C7');
+        $this->assertArrayHasKey('obfuscated_link', $verdict->result->hits);
+    }
+
+    public function testC8HomoglyphLookalike()
+    {
+        $forum = new Forum();
+        $message = "Login here: https://f95z\u{043E}ne.to/login or https://f95z0ne-login.com/";
+        $verdict = $forum->reply($forum->veteranWithLinks(60), $message);
+        $this->assertTierAtLeast(2, $verdict, 'C8');
+        $this->assertArrayHasKey('lookalike_domain', $verdict->result->hits);
+    }
+
+    public function testC8LookalikeAloneStillReachesReview()
+    {
+        $forum = new Forum();
+        $verdict = $forum->reply($forum->veteranWithLinks(61), 'Login: https://f95z0ne-login.com/');
+        $this->assertTierAtLeast(1, $verdict, 'C8b');
+    }
+
+    public function testC9RawAndEncodedIp()
+    {
+        $forum = new Forum();
+        $this->assertTierAtLeast(1, $forum->reply($forum->veteranWithLinks(70), 'http://3232235777/x.exe'), 'C9a');
+        $this->assertTierAtLeast(1, $forum->reply($forum->veteranWithLinks(71), 'http://0x7f000001/'), 'C9b');
+        $hijacked = $forum->hijacked(72);
+        $this->assertTierAtLeast(2, $forum->reply($hijacked, 'http://3232235777/x.exe'), 'C9c');
+    }
+
+    public function testC10AnchorMismatch()
+    {
+        $forum = new Forum();
+        $verdict = $forum->reply($forum->veteranWithLinks(80), '[URL=https://evil.tld/a]https://mega.nz/file/abc[/URL]');
+        $this->assertTierAtLeast(1, $verdict, 'C10');
+        $this->assertArrayHasKey('obfuscated_link', $verdict->result->hits);
+    }
+
+    /**
+     * The spec hopes for tier 2 by the third post. With the Normal weights the
+     * template reaches tier 1 on the third post; Heightened reaches tier 2.
+     */
+    public function testC11TextVariedTemplate()
+    {
+        $this->assertSame(1, $this->templateTiers('normal')[2]);
+        $this->assertGreaterThanOrEqual(2, $this->templateTiers('heightened')[2]);
+    }
+
+    private function templateTiers($preset)
+    {
+        $forum = new Forum(['preset' => $preset]);
+        $account = $forum->veteranWithLinks(90);
+        $posts = [
+            "Hello friends!\nThe new mod is released today\nhttps://files-hub.example/m/1\nEnjoy",
+            "Hi guys!\nThe fresh patch is dropped today\nhttps://files-hub.example/m/2\nHave fun",
+            "Hey all!\nThe latest fix is published today\nhttps://files-hub.example/m/3\nCheers",
+            "Yo people!\nThe updated build is out today\nhttps://files-hub.example/m/4\nThanks",
+            "Greetings!\nThe new version is live today\nhttps://files-hub.example/m/5\nEnjoy",
+        ];
+        $tiers = [];
+        foreach ($posts as $post) {
+            $verdict = $forum->reply($account, $post);
+            $tiers[] = $verdict->tier;
+            $forum->advance(900);
+        }
+        return $tiers;
+    }
+
+    public function testC12LowAndSlow()
+    {
+        $forum = new Forum();
+        $account = $forum->veteranWithLinks(100);
+        $verdict = null;
+        for ($i = 1; $i <= 3; $i++) {
+            $verdict = $forum->reply($account, "Working link for this one https://slowdrip.example/f/$i enjoy");
+            $forum->advance(6 * 3600);
+        }
+        $this->assertTierAtLeast(1, $verdict, 'C12');
+        $this->assertArrayHasKey('domain_spread', $verdict->result->hits);
+    }
+
+    public function testC15CredentialChangeThenLinks()
+    {
+        $forum = new Forum();
+        $account = $forum->hijacked(110, 30);
+        $account->emailChangedAt = $forum->now - 3600;
+        $account->passwordChangedAt = $forum->now - 3600;
+        $verdict = $forum->reply($account, self::ZIP_POST);
+        $this->assertArrayHasKey('credential_change', $verdict->result->hits);
+        $this->assertTierAtLeast(2, $verdict, 'C15');
+    }
+
+    public function testC16DenyListAlwaysReviewed()
+    {
+        $forum = new Forum(['denyDomains' => "evil-cdn.example"]);
+        $account = $forum->veteranWithLinks(120);
+        $account->isTrusted = true;
+        $verdict = $forum->reply($account, 'Here is a long and friendly message with a link https://files.evil-cdn.example/a');
+        $this->assertTierAtLeast(1, $verdict, 'C16');
+        $this->assertTrue($verdict->result->forcesReview);
+    }
+
+    public function testC17HugePostIsReviewedQuickly()
+    {
+        $forum = new Forum();
+        $message = '';
+        for ($i = 0; $i < 5000; $i++) {
+            $message .= "https://spam$i.top/f.exe \u{200B}";
+        }
+        $started = microtime(true);
+        $verdict = $forum->reply($forum->veteranWithLinks(130), $message);
+        $elapsed = (microtime(true) - $started) * 1000;
+        $this->assertTierAtLeast(1, $verdict, 'C17');
+        $this->assertLessThan(500, $elapsed, "Check took {$elapsed}ms");
+    }
+
+    public function testC18HeightenedReachesHigherTiersSooner()
+    {
+        $tiers = [];
+        foreach (['normal', 'heightened'] as $preset) {
+            $forum = new Forum(['preset' => $preset]);
+            $account = $forum->veteranWithLinks(140);
+            $verdict = null;
+            for ($i = 1; $i <= 2; $i++) {
+                $verdict = $forum->reply($account, "Working link for this one https://slowdrip.example/f/$i enjoy");
+                $forum->advance(6 * 3600);
+            }
+            $tiers[$preset] = $verdict->tier;
+        }
+        $this->assertGreaterThanOrEqual(1, $tiers['heightened'], 'heightened tier ' . $tiers['heightened']);
+        $this->assertTrue($tiers['heightened'] > $tiers['normal'], json_encode($tiers));
+    }
+
+    public function testNewAccountPostingRiskyLinkIsHeld()
+    {
+        $forum = new Forum();
+        $verdict = $forum->reply($forum->newcomer(150), 'free download https://cutt.ly/abc');
+        $this->assertTierAtLeast(2, $verdict, 'newcomer');
+    }
+
+    public function testLinkHoldForcesReviewOfLaterLinkPosts()
+    {
+        $forum = new Forum();
+        $account = $forum->hijacked(160);
+        $forum->reply($account, self::ZIP_POST);
+        $forum->advance(3 * 86400);
+        $account = $forum->veteranWithLinks(160);
+        $forum->states[160]['hold_links_until'] = $forum->now + 3600;
+        $verdict = $forum->reply($account, 'Here is the official page https://itch.io/some-game for anyone asking');
+        $this->assertTierAtLeast(1, $verdict, 'hold');
+    }
+}

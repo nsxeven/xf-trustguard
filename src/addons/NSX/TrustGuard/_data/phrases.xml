@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<phrases>
+  <phrase title="admin_navigation.nsxTrustGuard" version_id="1000010" version_string="0.1.0"><![CDATA[TrustGuard review]]></phrase>
+  <phrase title="admin_permission.nsxTrustGuard" version_id="1000010" version_string="0.1.0"><![CDATA[Use TrustGuard review page]]></phrase>
+  <phrase title="cron_entry.nsxTgPrune" version_id="1000010" version_string="0.1.0"><![CDATA[TrustGuard: prune old data]]></phrase>
+  <phrase title="nsx_tg_alert_body" version_id="1000010" version_string="0.1.0"><![CDATA[Member {name} (user ID {id}) reached tier {tier} with a score of {score} (event {event}). Their link posts are being held for review. Details are on the TrustGuard review page:]]></phrase>
+  <phrase title="nsx_tg_alert_subject" version_id="1000010" version_string="0.1.0"><![CDATA[TrustGuard: {name} reached tier {tier}]]></phrase>
+  <phrase title="nsx_tg_clear_user" version_id="1000010" version_string="0.1.0"><![CDATA[Clear user]]></phrase>
+  <phrase title="nsx_tg_cleared" version_id="1000010" version_string="0.1.0"><![CDATA[Cleared]]></phrase>
+  <phrase title="nsx_tg_column_content" version_id="1000010" version_string="0.1.0"><![CDATA[Content]]></phrase>
+  <phrase title="nsx_tg_column_date" version_id="1000010" version_string="0.1.0"><![CDATA[Date]]></phrase>
+  <phrase title="nsx_tg_column_result" version_id="1000010" version_string="0.1.0"><![CDATA[Result]]></phrase>
+  <phrase title="nsx_tg_column_signals" version_id="1000010" version_string="0.1.0"><![CDATA[Signals]]></phrase>
+  <phrase title="nsx_tg_column_user" version_id="1000010" version_string="0.1.0"><![CDATA[User]]></phrase>
+  <phrase title="nsx_tg_deleted_user" version_id="1000010" version_string="0.1.0"><![CDATA[Deleted user {id}]]></phrase>
+  <phrase title="nsx_tg_filter_all" version_id="1000010" version_string="0.1.0"><![CDATA[All]]></phrase>
+  <phrase title="nsx_tg_filter_show_cleared" version_id="1000010" version_string="0.1.0"><![CDATA[Include cleared]]></phrase>
+  <phrase title="nsx_tg_filter_tier1" version_id="1000010" version_string="0.1.0"><![CDATA[Tier 1 and up]]></phrase>
+  <phrase title="nsx_tg_filter_tier3" version_id="1000010" version_string="0.1.0"><![CDATA[Tier 3 and up]]></phrase>
+  <phrase title="nsx_tg_logged_only" version_id="1000010" version_string="0.1.0"><![CDATA[Logged only]]></phrase>
+  <phrase title="nsx_tg_message_not_sent" version_id="1000010" version_string="0.1.0"><![CDATA[Your message could not be sent right now. Please try again later or contact the staff.]]></phrase>
+  <phrase title="nsx_tg_mode_enforce" version_id="1000010" version_string="0.1.0"><![CDATA[Enforce]]></phrase>
+  <phrase title="nsx_tg_mode_off" version_id="1000010" version_string="0.1.0"><![CDATA[Off]]></phrase>
+  <phrase title="nsx_tg_mode_shadow" version_id="1000010" version_string="0.1.0"><![CDATA[Shadow (log only)]]></phrase>
+  <phrase title="nsx_tg_no_events" version_id="1000010" version_string="0.1.0"><![CDATA[Nothing logged yet.]]></phrase>
+  <phrase title="nsx_tg_preset_heightened" version_id="1000010" version_string="0.1.0"><![CDATA[Heightened]]></phrase>
+  <phrase title="nsx_tg_preset_normal" version_id="1000010" version_string="0.1.0"><![CDATA[Normal]]></phrase>
+  <phrase title="nsx_tg_review_description" version_id="1000010" version_string="0.1.0"><![CDATA[Items where at least one signal fired, newest first. Clearing a user resets their score and link hold; approve or delete the content itself in the approval queue.]]></phrase>
+  <phrase title="nsx_tg_review_title" version_id="1000010" version_string="0.1.0"><![CDATA[TrustGuard review]]></phrase>
+  <phrase title="nsx_tg_scores_x_y" version_id="1000010" version_string="0.1.0"><![CDATA[Item {item}, user {user}]]></phrase>
+  <phrase title="nsx_tg_tier_x" version_id="1000010" version_string="0.1.0"><![CDATA[Tier {tier}]]></phrase>
+  <phrase title="nsx_tg_total_x" version_id="1000010" version_string="0.1.0"><![CDATA[{total} events]]></phrase>
+  <phrase title="nsx_tg_user_cleared" version_id="1000010" version_string="0.1.0"><![CDATA[User cleared. Their score and link hold were reset.]]></phrase>
+  <phrase title="option.nsxTgAlertCooldownHours" version_id="1000010" version_string="0.1.0"><![CDATA[Alert cooldown (hours)]]></phrase>
+  <phrase title="option.nsxTgAlertEmail" version_id="1000010" version_string="0.1.0"><![CDATA[Staff alert email address]]></phrase>
+  <phrase title="option.nsxTgAllowCreditCap" version_id="1000010" version_string="0.1.0"><![CDATA[Allow and deny lists: maximum credit]]></phrase>
+  <phrase title="option.nsxTgAllowCreditPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Allow and deny lists: credit per allow-listed domain]]></phrase>
+  <phrase title="option.nsxTgAllowDomains" version_id="1000010" version_string="0.1.0"><![CDATA[Allow list]]></phrase>
+  <phrase title="option.nsxTgAnchorMismatchPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Disguised link: anchor shows another domain]]></phrase>
+  <phrase title="option.nsxTgArchiveExtensions" version_id="1000010" version_string="0.1.0"><![CDATA[Archive file extensions]]></phrase>
+  <phrase title="option.nsxTgArchivePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Executable or archive link: archive]]></phrase>
+  <phrase title="option.nsxTgContainmentEnabled" version_id="1000010" version_string="0.1.0"><![CDATA[Enable tier 4 containment]]></phrase>
+  <phrase title="option.nsxTgCountryHeader" version_id="1000010" version_string="0.1.0"><![CDATA[New network or country: country header name]]></phrase>
+  <phrase title="option.nsxTgDampenerDays" version_id="1000010" version_string="0.1.0"><![CDATA[Dampening after a staff clear (days)]]></phrase>
+  <phrase title="option.nsxTgDampenerMultiplier" version_id="1000010" version_string="0.1.0"><![CDATA[Dampening multiplier]]></phrase>
+  <phrase title="option.nsxTgDenyDomainPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Allow and deny lists: deny list points]]></phrase>
+  <phrase title="option.nsxTgDenyDomains" version_id="1000010" version_string="0.1.0"><![CDATA[Deny list]]></phrase>
+  <phrase title="option.nsxTgDmFanoutCap" version_id="1000010" version_string="0.1.0"><![CDATA[Messages to many recipients: maximum points]]></phrase>
+  <phrase title="option.nsxTgDmFanoutExtraPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Messages to many recipients: points per extra recipient]]></phrase>
+  <phrase title="option.nsxTgDmFanoutMinRecipients" version_id="1000010" version_string="0.1.0"><![CDATA[Messages to many recipients: recipient count]]></phrase>
+  <phrase title="option.nsxTgDmFanoutPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Messages to many recipients: points]]></phrase>
+  <phrase title="option.nsxTgDmFanoutWindowHours" version_id="1000010" version_string="0.1.0"><![CDATA[Messages to many recipients: window (hours)]]></phrase>
+  <phrase title="option.nsxTgDomainSpreadMinThreads" version_id="1000010" version_string="0.1.0"><![CDATA[Same domain across threads: thread count]]></phrase>
+  <phrase title="option.nsxTgDomainSpreadPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Same domain across threads: points]]></phrase>
+  <phrase title="option.nsxTgDomainSpreadWindowHours" version_id="1000010" version_string="0.1.0"><![CDATA[Same domain across threads: window (hours)]]></phrase>
+  <phrase title="option.nsxTgDormantDays" version_id="1000010" version_string="0.1.0"><![CDATA[Dormant account posting links: dormant after (days)]]></phrase>
+  <phrase title="option.nsxTgDormantPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Dormant account posting links: points]]></phrase>
+  <phrase title="option.nsxTgEditLinkCap" version_id="1000010" version_string="0.1.0"><![CDATA[Edit added a link: maximum points]]></phrase>
+  <phrase title="option.nsxTgEditLinkOldPostDays" version_id="1000010" version_string="0.1.0"><![CDATA[Edit added a link: old post after (days)]]></phrase>
+  <phrase title="option.nsxTgEditLinkPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Edit added a link: points]]></phrase>
+  <phrase title="option.nsxTgEmailChangeDays" version_id="1000010" version_string="0.1.0"><![CDATA[Recent password or email change: email change window (days)]]></phrase>
+  <phrase title="option.nsxTgEmailChangePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Recent password or email change: email change points]]></phrase>
+  <phrase title="option.nsxTgExecutableExtensions" version_id="1000010" version_string="0.1.0"><![CDATA[Executable file extensions]]></phrase>
+  <phrase title="option.nsxTgExecutablePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Executable or archive link: executable]]></phrase>
+  <phrase title="option.nsxTgExemptGroupIds" version_id="1000010" version_string="0.1.0"><![CDATA[Exempt user group IDs]]></phrase>
+  <phrase title="option.nsxTgFirstLinkPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Domain new to this user: points for a first external link]]></phrase>
+  <phrase title="option.nsxTgHalfLifeHours" version_id="1000010" version_string="0.1.0"><![CDATA[User score half-life (hours)]]></phrase>
+  <phrase title="option.nsxTgHeightenedHalfLifeHours" version_id="1000010" version_string="0.1.0"><![CDATA[User score half-life, heightened (hours)]]></phrase>
+  <phrase title="option.nsxTgHeightenedTier1" version_id="1000010" version_string="0.1.0"><![CDATA[Tier 1 threshold (heightened)]]></phrase>
+  <phrase title="option.nsxTgHeightenedTier2" version_id="1000010" version_string="0.1.0"><![CDATA[Tier 2 threshold (heightened)]]></phrase>
+  <phrase title="option.nsxTgHeightenedTier3" version_id="1000010" version_string="0.1.0"><![CDATA[Tier 3 threshold (heightened)]]></phrase>
+  <phrase title="option.nsxTgHeightenedTier4" version_id="1000010" version_string="0.1.0"><![CDATA[Tier 4 threshold (heightened)]]></phrase>
+  <phrase title="option.nsxTgHeightenedTrustedMultiplier" version_id="1000010" version_string="0.1.0"><![CDATA[Trusted multiplier (heightened)]]></phrase>
+  <phrase title="option.nsxTgHeightenedWeightFactor" version_id="1000010" version_string="0.1.0"><![CDATA[Heightened points factor]]></phrase>
+  <phrase title="option.nsxTgHistoryRetentionDays" version_id="1000010" version_string="0.1.0"><![CDATA[Keep link history for (days)]]></phrase>
+  <phrase title="option.nsxTgHoldLinksHours" version_id="1000010" version_string="0.1.0"><![CDATA[Link hold period (hours)]]></phrase>
+  <phrase title="option.nsxTgInvisibleCharPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Disguised link: invisible characters]]></phrase>
+  <phrase title="option.nsxTgLinkCountCap" version_id="1000010" version_string="0.1.0"><![CDATA[Many links or link-only post: maximum points]]></phrase>
+  <phrase title="option.nsxTgLinkCountMaxDomains" version_id="1000010" version_string="0.1.0"><![CDATA[Many links or link-only post: domain limit]]></phrase>
+  <phrase title="option.nsxTgLinkCountPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Many links or link-only post: points per extra domain]]></phrase>
+  <phrase title="option.nsxTgLinkOnlyPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Many links or link-only post: points for a link-only post]]></phrase>
+  <phrase title="option.nsxTgLogRetentionDays" version_id="1000010" version_string="0.1.0"><![CDATA[Keep review log for (days)]]></phrase>
+  <phrase title="option.nsxTgLogStaff" version_id="1000010" version_string="0.1.0"><![CDATA[Log staff]]></phrase>
+  <phrase title="option.nsxTgLongDormantDays" version_id="1000010" version_string="0.1.0"><![CDATA[Dormant account posting links: long dormant after (days)]]></phrase>
+  <phrase title="option.nsxTgLongDormantPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Dormant account posting links: points (long dormant)]]></phrase>
+  <phrase title="option.nsxTgLookalikePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Look-alike domain: points]]></phrase>
+  <phrase title="option.nsxTgLowMessage20Points" version_id="1000010" version_string="0.1.0"><![CDATA[New account or few messages: fewer than 20 messages]]></phrase>
+  <phrase title="option.nsxTgLowMessage5Points" version_id="1000010" version_string="0.1.0"><![CDATA[New account or few messages: fewer than 5 messages]]></phrase>
+  <phrase title="option.nsxTgMode" version_id="1000010" version_string="0.1.0"><![CDATA[Mode]]></phrase>
+  <phrase title="option.nsxTgNearDuplicateCap" version_id="1000010" version_string="0.1.0"><![CDATA[Near-duplicate text: maximum points]]></phrase>
+  <phrase title="option.nsxTgNearDuplicateDistance" version_id="1000010" version_string="0.1.0"><![CDATA[Near-duplicate text: closeness (bits)]]></phrase>
+  <phrase title="option.nsxTgNearDuplicateExtraPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Near-duplicate text: points per extra match]]></phrase>
+  <phrase title="option.nsxTgNearDuplicatePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Near-duplicate text: points]]></phrase>
+  <phrase title="option.nsxTgNearDuplicateWindowHours" version_id="1000010" version_string="0.1.0"><![CDATA[Near-duplicate text: window (hours)]]></phrase>
+  <phrase title="option.nsxTgNewAccount30dPoints" version_id="1000010" version_string="0.1.0"><![CDATA[New account or few messages: account younger than 30 days]]></phrase>
+  <phrase title="option.nsxTgNewAccount7dPoints" version_id="1000010" version_string="0.1.0"><![CDATA[New account or few messages: account younger than 7 days]]></phrase>
+  <phrase title="option.nsxTgNewAccount90dPoints" version_id="1000010" version_string="0.1.0"><![CDATA[New account or few messages: account younger than 90 days]]></phrase>
+  <phrase title="option.nsxTgNewCountryPoints" version_id="1000010" version_string="0.1.0"><![CDATA[New network or country: new country points]]></phrase>
+  <phrase title="option.nsxTgNewDomainCap" version_id="1000010" version_string="0.1.0"><![CDATA[Domain new to this user: maximum points]]></phrase>
+  <phrase title="option.nsxTgNewDomainPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Domain new to this user: points per new domain]]></phrase>
+  <phrase title="option.nsxTgNewNetworkHistoryDays" version_id="1000010" version_string="0.1.0"><![CDATA[New network or country: iP history to compare (days)]]></phrase>
+  <phrase title="option.nsxTgNewNetworkPoints" version_id="1000010" version_string="0.1.0"><![CDATA[New network or country: new network points]]></phrase>
+  <phrase title="option.nsxTgNodeMultipliers" version_id="1000010" version_string="0.1.0"><![CDATA[Forum multipliers]]></phrase>
+  <phrase title="option.nsxTgObfuscatedPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Disguised link: defanged or hidden URL]]></phrase>
+  <phrase title="option.nsxTgObfuscationCap" version_id="1000010" version_string="0.1.0"><![CDATA[Disguised link: maximum points]]></phrase>
+  <phrase title="option.nsxTgOwnThreadMultiplier" version_id="1000010" version_string="0.1.0"><![CDATA[Own-thread multiplier]]></phrase>
+  <phrase title="option.nsxTgPasswordChangeHours" version_id="1000010" version_string="0.1.0"><![CDATA[Recent password or email change: password change window (hours)]]></phrase>
+  <phrase title="option.nsxTgPasswordChangePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Recent password or email change: password change points]]></phrase>
+  <phrase title="option.nsxTgPreset" version_id="1000010" version_string="0.1.0"><![CDATA[Preset]]></phrase>
+  <phrase title="option.nsxTgProtectedBrands" version_id="1000010" version_string="0.1.0"><![CDATA[Protected brand names]]></phrase>
+  <phrase title="option.nsxTgPunycodePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Risky host: punycode or non-Latin host]]></phrase>
+  <phrase title="option.nsxTgQuarantineGroupId" version_id="1000010" version_string="0.1.0"><![CDATA[Quarantine user group ID]]></phrase>
+  <phrase title="option.nsxTgRawIpPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Risky host: raw IP address]]></phrase>
+  <phrase title="option.nsxTgRepeatUrlCap" version_id="1000010" version_string="0.1.0"><![CDATA[Same link repeated: maximum points]]></phrase>
+  <phrase title="option.nsxTgRepeatUrlExtraPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Same link repeated: points per extra repeat]]></phrase>
+  <phrase title="option.nsxTgRepeatUrlMinCount" version_id="1000010" version_string="0.1.0"><![CDATA[Same link repeated: repeat count]]></phrase>
+  <phrase title="option.nsxTgRepeatUrlPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Same link repeated: points]]></phrase>
+  <phrase title="option.nsxTgRepeatUrlWindowHours" version_id="1000010" version_string="0.1.0"><![CDATA[Same link repeated: window (hours)]]></phrase>
+  <phrase title="option.nsxTgRiskyFileCap" version_id="1000010" version_string="0.1.0"><![CDATA[Executable or archive link: maximum points]]></phrase>
+  <phrase title="option.nsxTgRiskyHostCap" version_id="1000010" version_string="0.1.0"><![CDATA[Risky host: maximum points]]></phrase>
+  <phrase title="option.nsxTgSharedUrlMinUsers" version_id="1000010" version_string="0.1.0"><![CDATA[Same link repeated: accounts for a shared link]]></phrase>
+  <phrase title="option.nsxTgSharedUrlPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Same link repeated: points for a link shared by several accounts]]></phrase>
+  <phrase title="option.nsxTgShortenerDomains" version_id="1000010" version_string="0.1.0"><![CDATA[URL shorteners and link lockers]]></phrase>
+  <phrase title="option.nsxTgShortenerPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Risky host: shortener or link locker]]></phrase>
+  <phrase title="option.nsxTgStructureGlobalMinUsers" version_id="1000010" version_string="0.1.0"><![CDATA[Same post layout: accounts using the layout]]></phrase>
+  <phrase title="option.nsxTgStructurePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Same post layout: points]]></phrase>
+  <phrase title="option.nsxTgStructureUserMinCount" version_id="1000010" version_string="0.1.0"><![CDATA[Same post layout: repeats by one user]]></phrase>
+  <phrase title="option.nsxTgStructureWindowHours" version_id="1000010" version_string="0.1.0"><![CDATA[Same post layout: window (hours)]]></phrase>
+  <phrase title="option.nsxTgSuspiciousTldPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Risky host: suspicious TLD]]></phrase>
+  <phrase title="option.nsxTgSuspiciousTlds" version_id="1000010" version_string="0.1.0"><![CDATA[Suspicious TLDs]]></phrase>
+  <phrase title="option.nsxTgTier1" version_id="1000010" version_string="0.1.0"><![CDATA[Tier 1 threshold: moderation queue]]></phrase>
+  <phrase title="option.nsxTgTier2" version_id="1000010" version_string="0.1.0"><![CDATA[Tier 2 threshold: hold links]]></phrase>
+  <phrase title="option.nsxTgTier3" version_id="1000010" version_string="0.1.0"><![CDATA[Tier 3 threshold: staff alert]]></phrase>
+  <phrase title="option.nsxTgTier4" version_id="1000010" version_string="0.1.0"><![CDATA[Tier 4 threshold: containment]]></phrase>
+  <phrase title="option.nsxTgTrustedGroupIds" version_id="1000010" version_string="0.1.0"><![CDATA[Trusted user group IDs]]></phrase>
+  <phrase title="option.nsxTgTrustedMultiplier" version_id="1000010" version_string="0.1.0"><![CDATA[Trusted multiplier]]></phrase>
+  <phrase title="option.nsxTgUnlistedDomainCap" version_id="1000010" version_string="0.1.0"><![CDATA[Allow and deny lists: maximum unlisted points]]></phrase>
+  <phrase title="option.nsxTgUnlistedDomainPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Allow and deny lists: points per unlisted domain]]></phrase>
+  <phrase title="option.nsxTgUserScoreShare" version_id="1000010" version_string="0.1.0"><![CDATA[Share of each item added to the user score]]></phrase>
+  <phrase title="option_explain.nsxTgAlertCooldownHours" version_id="1000010" version_string="0.1.0"><![CDATA[At most one alert per user in this period.]]></phrase>
+  <phrase title="option_explain.nsxTgAlertEmail" version_id="1000010" version_string="0.1.0"><![CDATA[Where tier 3 alerts are sent. Leave empty for no emails; events are always on the review page.]]></phrase>
+  <phrase title="option_explain.nsxTgAllowCreditCap" version_id="1000010" version_string="0.1.0"><![CDATA[Upper limit for the allow-list credit.]]></phrase>
+  <phrase title="option_explain.nsxTgAllowCreditPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Subtracted for each allow-listed domain. Can only cancel link points, never behaviour or account points.]]></phrase>
+  <phrase title="option_explain.nsxTgAllowDomains" version_id="1000010" version_string="0.1.0"><![CDATA[One domain per line. Links to these hosts and their subdomains get a small credit and are left out of repeat and spread counting. Your own forum's domain is always treated as internal.]]></phrase>
+  <phrase title="option_explain.nsxTgAnchorMismatchPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points when the visible link text names a different domain from the real target.]]></phrase>
+  <phrase title="option_explain.nsxTgArchiveExtensions" version_id="1000010" version_string="0.1.0"><![CDATA[One extension per line. Only counted on hosts outside the allow list.]]></phrase>
+  <phrase title="option_explain.nsxTgArchivePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points for archive links on hosts outside the allow list.]]></phrase>
+  <phrase title="option_explain.nsxTgContainmentEnabled" version_id="1000010" version_string="0.1.0"><![CDATA[When on, tier 4 logs the user out on all devices and adds the quarantine group. Off by default; turn it on once tier 3 rarely catches innocent members. TrustGuard never bans.]]></phrase>
+  <phrase title="option_explain.nsxTgCountryHeader" version_id="1000010" version_string="0.1.0"><![CDATA[Leave empty to turn the country check off. If your forum is behind Cloudflare with IP geolocation on, enter CF-IPCountry. Only use a header your proxy sets and overwrites, never one visitors can send.]]></phrase>
+  <phrase title="option_explain.nsxTgDampenerDays" version_id="1000010" version_string="0.1.0"><![CDATA[When staff clear a user on the review page, that user's scores are multiplied by the dampening multiplier for this many days.]]></phrase>
+  <phrase title="option_explain.nsxTgDampenerMultiplier" version_id="1000010" version_string="0.1.0"><![CDATA[0.5 halves the user's scores during the dampening period.]]></phrase>
+  <phrase title="option_explain.nsxTgDenyDomainPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points for a deny-listed domain. The item always goes to review as well.]]></phrase>
+  <phrase title="option_explain.nsxTgDenyDomains" version_id="1000010" version_string="0.1.0"><![CDATA[One domain per line. Any non-staff link to these goes to review whatever the score. Only add domains you have confirmed as malicious.]]></phrase>
+  <phrase title="option_explain.nsxTgDmFanoutCap" version_id="1000010" version_string="0.1.0"><![CDATA[Upper limit for this signal.]]></phrase>
+  <phrase title="option_explain.nsxTgDmFanoutExtraPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Added for each recipient above the count.]]></phrase>
+  <phrase title="option_explain.nsxTgDmFanoutMinRecipients" version_id="1000010" version_string="0.1.0"><![CDATA[Distinct people this user started conversations with in the window (this one included).]]></phrase>
+  <phrase title="option_explain.nsxTgDmFanoutPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points when new conversations reach the recipient count. 0 turns this signal off.]]></phrase>
+  <phrase title="option_explain.nsxTgDmFanoutWindowHours" version_id="1000010" version_string="0.1.0"><![CDATA[Time window for recipient counting.]]></phrase>
+  <phrase title="option_explain.nsxTgDomainSpreadMinThreads" version_id="1000010" version_string="0.1.0"><![CDATA[Number of different threads or conversations with links to one domain (this one included).]]></phrase>
+  <phrase title="option_explain.nsxTgDomainSpreadPoints" version_id="1000010" version_string="0.1.0"><![CDATA[0 turns this signal off.]]></phrase>
+  <phrase title="option_explain.nsxTgDomainSpreadWindowHours" version_id="1000010" version_string="0.1.0"><![CDATA[Time window for thread counting.]]></phrase>
+  <phrase title="option_explain.nsxTgDormantDays" version_id="1000010" version_string="0.1.0"><![CDATA[Days without activity before this visit.]]></phrase>
+  <phrase title="option_explain.nsxTgDormantPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points on link posts after that much inactivity.]]></phrase>
+  <phrase title="option_explain.nsxTgEditLinkCap" version_id="1000010" version_string="0.1.0"><![CDATA[Upper limit for this signal.]]></phrase>
+  <phrase title="option_explain.nsxTgEditLinkOldPostDays" version_id="1000010" version_string="0.1.0"><![CDATA[Points double when the edited post is older than this.]]></phrase>
+  <phrase title="option_explain.nsxTgEditLinkPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points when an edit adds a non-allow-listed link. 0 turns this signal off.]]></phrase>
+  <phrase title="option_explain.nsxTgEmailChangeDays" version_id="1000010" version_string="0.1.0"><![CDATA[How recent counts as recent.]]></phrase>
+  <phrase title="option_explain.nsxTgEmailChangePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points when the email address changed recently.]]></phrase>
+  <phrase title="option_explain.nsxTgExecutableExtensions" version_id="1000010" version_string="0.1.0"><![CDATA[One extension per line, without the dot.]]></phrase>
+  <phrase title="option_explain.nsxTgExecutablePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points for links ending in an executable extension.]]></phrase>
+  <phrase title="option_explain.nsxTgExemptGroupIds" version_id="1000010" version_string="0.1.0"><![CDATA[Comma-separated user group IDs that are treated like staff: never actioned. Staff members (moderators and administrators) are always exempt.]]></phrase>
+  <phrase title="option_explain.nsxTgFirstLinkPoints" version_id="1000010" version_string="0.1.0"><![CDATA[When TrustGuard has never seen an external link from this user. History starts at install.]]></phrase>
+  <phrase title="option_explain.nsxTgHalfLifeHours" version_id="1000010" version_string="0.1.0"><![CDATA[Each user keeps a running score that halves every this many hours, so slow spam still adds up. Decisions use the higher of the item score and the running score.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedHalfLifeHours" version_id="1000010" version_string="0.1.0"><![CDATA[Used instead of the half-life above with the Heightened preset.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedTier1" version_id="1000010" version_string="0.1.0"><![CDATA[Used instead of tier 1 with the Heightened preset.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedTier2" version_id="1000010" version_string="0.1.0"><![CDATA[Used instead of tier 2 with the Heightened preset.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedTier3" version_id="1000010" version_string="0.1.0"><![CDATA[Used instead of tier 3 with the Heightened preset.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedTier4" version_id="1000010" version_string="0.1.0"><![CDATA[Used instead of tier 4 with the Heightened preset.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedTrustedMultiplier" version_id="1000010" version_string="0.1.0"><![CDATA[Same as above while the Heightened preset is on.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedWeightFactor" version_id="1000010" version_string="0.1.0"><![CDATA[With the Heightened preset, every signal's points and caps are multiplied by this.]]></phrase>
+  <phrase title="option_explain.nsxTgHistoryRetentionDays" version_id="1000010" version_string="0.1.0"><![CDATA[How long TrustGuard remembers which domains a user has linked before. Short-window counters are kept for 7 days.]]></phrase>
+  <phrase title="option_explain.nsxTgHoldLinksHours" version_id="1000010" version_string="0.1.0"><![CDATA[After tier 2, every post from this user that contains an external link goes to the approval queue for this long.]]></phrase>
+  <phrase title="option_explain.nsxTgInvisibleCharPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points for zero-width or direction-control characters inside a URL or more than two anywhere.]]></phrase>
+  <phrase title="option_explain.nsxTgLinkCountCap" version_id="1000010" version_string="0.1.0"><![CDATA[Upper limit for the domain-count part.]]></phrase>
+  <phrase title="option_explain.nsxTgLinkCountMaxDomains" version_id="1000010" version_string="0.1.0"><![CDATA[Distinct link domains allowed in one post before points are added.]]></phrase>
+  <phrase title="option_explain.nsxTgLinkCountPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points for each distinct domain above the limit.]]></phrase>
+  <phrase title="option_explain.nsxTgLinkOnlyPoints" version_id="1000010" version_string="0.1.0"><![CDATA[When a post with a non-allow-listed link has fewer than four words, or links make up most of it.]]></phrase>
+  <phrase title="option_explain.nsxTgLogRetentionDays" version_id="1000010" version_string="0.1.0"><![CDATA[Older log rows are deleted by the hourly cron.]]></phrase>
+  <phrase title="option_explain.nsxTgLogStaff" version_id="1000010" version_string="0.1.0"><![CDATA[Staff and exempt groups are never actioned. Turn this on to still score and log their posts, for example while testing.]]></phrase>
+  <phrase title="option_explain.nsxTgLongDormantDays" version_id="1000010" version_string="0.1.0"><![CDATA[A longer threshold with higher points.]]></phrase>
+  <phrase title="option_explain.nsxTgLongDormantPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points on link posts after the longer threshold.]]></phrase>
+  <phrase title="option_explain.nsxTgLookalikePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points when a host imitates a protected brand. 0 turns this signal off.]]></phrase>
+  <phrase title="option_explain.nsxTgLowMessage20Points" version_id="1000010" version_string="0.1.0"><![CDATA[Points on link posts.]]></phrase>
+  <phrase title="option_explain.nsxTgLowMessage5Points" version_id="1000010" version_string="0.1.0"><![CDATA[Points on link posts.]]></phrase>
+  <phrase title="option_explain.nsxTgMode" version_id="1000010" version_string="0.1.0"><![CDATA[Off: TrustGuard does nothing. Shadow: every link post is scored and logged, but nothing is held, refused or changed. Enforce: the action ladder below is applied. Run in Shadow for one or two weeks first and read the review page before switching to Enforce.]]></phrase>
+  <phrase title="option_explain.nsxTgNearDuplicateCap" version_id="1000010" version_string="0.1.0"><![CDATA[Upper limit for this signal.]]></phrase>
+  <phrase title="option_explain.nsxTgNearDuplicateDistance" version_id="1000010" version_string="0.1.0"><![CDATA[How many of the 64 fingerprint bits may differ for two posts to count as near-duplicates. Lower is stricter; 3 catches posts that differ only in numbers, links, case or punctuation.]]></phrase>
+  <phrase title="option_explain.nsxTgNearDuplicateExtraPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Added for each further close match.]]></phrase>
+  <phrase title="option_explain.nsxTgNearDuplicatePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points for the first close match. 0 turns this signal off.]]></phrase>
+  <phrase title="option_explain.nsxTgNearDuplicateWindowHours" version_id="1000010" version_string="0.1.0"><![CDATA[How far back to compare.]]></phrase>
+  <phrase title="option_explain.nsxTgNewAccount30dPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points on link posts.]]></phrase>
+  <phrase title="option_explain.nsxTgNewAccount7dPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points on link posts.]]></phrase>
+  <phrase title="option_explain.nsxTgNewAccount90dPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points on link posts.]]></phrase>
+  <phrase title="option_explain.nsxTgNewCountryPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points when the country header shows a country this user has not posted from.]]></phrase>
+  <phrase title="option_explain.nsxTgNewDomainCap" version_id="1000010" version_string="0.1.0"><![CDATA[Upper limit for new domains in one post.]]></phrase>
+  <phrase title="option_explain.nsxTgNewDomainPoints" version_id="1000010" version_string="0.1.0"><![CDATA[For each non-allow-listed domain this user has not linked before.]]></phrase>
+  <phrase title="option_explain.nsxTgNewNetworkHistoryDays" version_id="1000010" version_string="0.1.0"><![CDATA[How far back to look in the IP log.]]></phrase>
+  <phrase title="option_explain.nsxTgNewNetworkPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points when the poster's IP range (/24 for IPv4, /48 for IPv6) does not appear in their XenForo IP history. Mobile users change ranges often, so keep this small.]]></phrase>
+  <phrase title="option_explain.nsxTgNodeMultipliers" version_id="1000010" version_string="0.1.0"><![CDATA[One forum per line as node ID=multiplier, for example 12=0.7 for a downloads forum or 30=1.2 for off-topic. Applies to link and behaviour points. Forums not listed use 1.]]></phrase>
+  <phrase title="option_explain.nsxTgObfuscatedPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points for hxxp, [.] or (dot) tricks, user@host links, and invisible characters inside a URL.]]></phrase>
+  <phrase title="option_explain.nsxTgObfuscationCap" version_id="1000010" version_string="0.1.0"><![CDATA[Upper limit for this signal.]]></phrase>
+  <phrase title="option_explain.nsxTgOwnThreadMultiplier" version_id="1000010" version_string="0.1.0"><![CDATA[Multiplier for behaviour points on replies in a thread the poster started, where repeating one's own links is normal.]]></phrase>
+  <phrase title="option_explain.nsxTgPasswordChangeHours" version_id="1000010" version_string="0.1.0"><![CDATA[How recent counts as recent.]]></phrase>
+  <phrase title="option_explain.nsxTgPasswordChangePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points when the password changed recently.]]></phrase>
+  <phrase title="option_explain.nsxTgPreset" version_id="1000010" version_string="0.1.0"><![CDATA[Normal uses the values on this page. Heightened lowers the tier thresholds to the heightened values, multiplies signal points by the heightened factor, lowers repeat counts by one and keeps scores longer. Use it during an active spam wave.]]></phrase>
+  <phrase title="option_explain.nsxTgProtectedBrands" version_id="1000010" version_string="0.1.0"><![CDATA[One name per line, without the TLD. Hosts that imitate these (digit swaps, Cyrillic look-alike letters, small typos) score as look-alikes.]]></phrase>
+  <phrase title="option_explain.nsxTgPunycodePoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points for hosts with xn-- labels or non-ASCII characters.]]></phrase>
+  <phrase title="option_explain.nsxTgQuarantineGroupId" version_id="1000010" version_string="0.1.0"><![CDATA[Secondary group added at tier 4. Create a group whose permissions remove links, conversations and unmoderated posting, then enter its ID. 0 disables the group step.]]></phrase>
+  <phrase title="option_explain.nsxTgRawIpPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points for links to an IP address, including decimal and hex forms.]]></phrase>
+  <phrase title="option_explain.nsxTgRepeatUrlCap" version_id="1000010" version_string="0.1.0"><![CDATA[Upper limit for the per-user part of this signal.]]></phrase>
+  <phrase title="option_explain.nsxTgRepeatUrlExtraPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Added for each repeat above the count.]]></phrase>
+  <phrase title="option_explain.nsxTgRepeatUrlMinCount" version_id="1000010" version_string="0.1.0"><![CDATA[Number of posts with the same link (this one included) before it fires.]]></phrase>
+  <phrase title="option_explain.nsxTgRepeatUrlPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points when one link reaches the repeat count. 0 turns this part off.]]></phrase>
+  <phrase title="option_explain.nsxTgRepeatUrlWindowHours" version_id="1000010" version_string="0.1.0"><![CDATA[Time window for repeat counting.]]></phrase>
+  <phrase title="option_explain.nsxTgRiskyFileCap" version_id="1000010" version_string="0.1.0"><![CDATA[Upper limit for this signal.]]></phrase>
+  <phrase title="option_explain.nsxTgRiskyHostCap" version_id="1000010" version_string="0.1.0"><![CDATA[Upper limit for this signal.]]></phrase>
+  <phrase title="option_explain.nsxTgSharedUrlMinUsers" version_id="1000010" version_string="0.1.0"><![CDATA[Number of accounts (this one included) before it fires.]]></phrase>
+  <phrase title="option_explain.nsxTgSharedUrlPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points when the same link comes from several different accounts in the window. 0 turns this part off.]]></phrase>
+  <phrase title="option_explain.nsxTgShortenerDomains" version_id="1000010" version_string="0.1.0"><![CDATA[One domain per line.]]></phrase>
+  <phrase title="option_explain.nsxTgShortenerPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points when a link uses a host from the shortener list.]]></phrase>
+  <phrase title="option_explain.nsxTgStructureGlobalMinUsers" version_id="1000010" version_string="0.1.0"><![CDATA[Different accounts using the same layout before it fires.]]></phrase>
+  <phrase title="option_explain.nsxTgStructurePoints" version_id="1000010" version_string="0.1.0"><![CDATA[0 turns this signal off.]]></phrase>
+  <phrase title="option_explain.nsxTgStructureUserMinCount" version_id="1000010" version_string="0.1.0"><![CDATA[Posts by this user with the same layout (line types and linked domains) before it fires.]]></phrase>
+  <phrase title="option_explain.nsxTgStructureWindowHours" version_id="1000010" version_string="0.1.0"><![CDATA[Time window for layout counting.]]></phrase>
+  <phrase title="option_explain.nsxTgSuspiciousTldPoints" version_id="1000010" version_string="0.1.0"><![CDATA[Points for non-allow-listed hosts on a TLD from the list.]]></phrase>
+  <phrase title="option_explain.nsxTgSuspiciousTlds" version_id="1000010" version_string="0.1.0"><![CDATA[One TLD per line, without the dot.]]></phrase>
+  <phrase title="option_explain.nsxTgTier1" version_id="1000010" version_string="0.1.0"><![CDATA[Score at which the item goes to the approval queue (conversations are refused).]]></phrase>
+  <phrase title="option_explain.nsxTgTier2" version_id="1000010" version_string="0.1.0"><![CDATA[Score at which, in addition, all of this user's link posts are held for review for the hold period.]]></phrase>
+  <phrase title="option_explain.nsxTgTier3" version_id="1000010" version_string="0.1.0"><![CDATA[Score at which, in addition, a staff alert email is sent.]]></phrase>
+  <phrase title="option_explain.nsxTgTier4" version_id="1000010" version_string="0.1.0"><![CDATA[Score at which, in addition, the user is logged out everywhere and moved to the quarantine group, if containment is switched on below.]]></phrase>
+  <phrase title="option_explain.nsxTgTrustedGroupIds" version_id="1000010" version_string="0.1.0"><![CDATA[Comma-separated user group IDs such as uploaders, developers and translators. Their link and behaviour points are multiplied by the trusted multiplier. Account signals (dormancy, password change, new network) still count in full, because a hijacked trusted account is the worst case.]]></phrase>
+  <phrase title="option_explain.nsxTgTrustedMultiplier" version_id="1000010" version_string="0.1.0"><![CDATA[Multiplier for link and behaviour points of trusted groups. 0.3 keeps 30% of the points.]]></phrase>
+  <phrase title="option_explain.nsxTgUnlistedDomainCap" version_id="1000010" version_string="0.1.0"><![CDATA[Upper limit for unlisted domains in one post.]]></phrase>
+  <phrase title="option_explain.nsxTgUnlistedDomainPoints" version_id="1000010" version_string="0.1.0"><![CDATA[For each distinct domain that is not on the allow list.]]></phrase>
+  <phrase title="option_explain.nsxTgUserScoreShare" version_id="1000010" version_string="0.1.0"><![CDATA[0.5 adds half of each item's score to the user's running score.]]></phrase>
+  <phrase title="option_group.nsxTrustGuard" version_id="1000010" version_string="0.1.0"><![CDATA[TrustGuard]]></phrase>
+  <phrase title="option_group_description.nsxTrustGuard" version_id="1000010" version_string="0.1.0"><![CDATA[Risk scoring for link spam from taken-over accounts. Start in Shadow mode.]]></phrase>
+</phrases>
