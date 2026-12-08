@@ -66,22 +66,28 @@ class Checker
             return;
         }
         $userId = (int) $this->author->user_id;
+        $db = \XF::db();
 
         try {
+            // One short transaction, so the writes of a check commit (and
+            // wait for the log flush) once instead of three or four times.
+            $db->beginTransaction();
             (new CounterStore())->save($verdict->pending['counters']);
             (new UserStateStore())->applyDelta($userId, $verdict->pending['delta']);
             (new Stats())->bump('tier' . $verdict->tier, \XF::$time);
-            if (!$verdict->isWorthLogging($this->settings->float('logMinScore'))) {
-                return;
+            $eventId = 0;
+            if ($verdict->isWorthLogging($this->settings->float('logMinScore'))) {
+                $preset = $this->settings->isHeightened() ? Settings::PRESET_HEIGHTENED : Settings::PRESET_NORMAL;
+                $eventId = (new EventLog())->insert($verdict, $userId, $contentType, $contentId, $preset);
             }
-            $preset = $this->settings->isHeightened() ? Settings::PRESET_HEIGHTENED : Settings::PRESET_NORMAL;
-            $eventId = (new EventLog())->insert($verdict, $userId, $contentType, $contentId, $preset);
+            $db->commit();
         } catch (\Throwable $e) {
+            $db->rollback();
             Health::checkFailed($e, 'commit');
             return;
         }
 
-        if ($verdict->enforced && $verdict->actions) {
+        if ($eventId && $verdict->enforced && $verdict->actions) {
             (new ActionRunner($this->settings))->run($verdict, $this->author, $eventId, $contentType, $contentId);
         }
     }

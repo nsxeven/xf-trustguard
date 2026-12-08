@@ -46,6 +46,7 @@ class UserStateStore
     /**
      * Apply one item's changes to the user's row under a row lock, so
      * concurrent posts cannot overwrite each other (see Core\StateMerge).
+     * Joins the caller's transaction when there is one (Checker::commit()).
      */
     public function applyDelta($userId, array $delta)
     {
