@@ -50,16 +50,6 @@ class Validator
     }
 
     /**
-     * Report tier: needs the reporter account when reports are on.
-     */
-    public static function reportTier(&$value, Option $option)
-    {
-        $error = OptionRules::fromTier($value)
-            ?: OptionRules::reporter($value, self::submittedOrSaved('nsxTgReporterUsername'));
-        return self::report($error, $option);
-    }
-
-    /**
      * Reporter account: must be an existing member.
      */
     public static function reporter(&$value, Option $option)

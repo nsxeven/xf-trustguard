@@ -10,6 +10,7 @@
 
 namespace NSX\TrustGuard\Admin;
 
+use NSX\TrustGuard\Admin\Controller\Review;
 use NSX\TrustGuard\Data\SettingsLoader;
 use NSX\TrustGuard\Data\Stats;
 
@@ -30,7 +31,7 @@ class Notice
         try {
             $settings = SettingsLoader::load();
             $rates = Dashboard::rates((new Stats())->totals(\XF::$time - 86400), $settings->int('reportFromTier'));
-            $warnings = Dashboard::warnings($rates, $settings->int('reportsPerHour'));
+            $warnings = Dashboard::warnings($rates, $settings->int('reportsPerHour'), Review::configProblem($settings));
         } catch (\Throwable $e) {
             return '';
         }

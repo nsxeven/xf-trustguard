@@ -97,13 +97,14 @@ class Dashboard
     }
 
     /**
-     * Warnings for the last 24 hours, most serious first.
+     * Warnings for the last 24 hours, most serious first, after a settings
+     * problem such as a missing reporter account (OptionRules::reporter()).
      *
      * @return string[]
      */
-    public static function warnings(array $rates, $reportsPerHour)
+    public static function warnings(array $rates, $reportsPerHour, $configProblem = null)
     {
-        $out = [];
+        $out = $configProblem ? [(string) $configProblem] : [];
         if ($rates['failed'] > 0) {
             $out[] = sprintf(
                 'TrustGuard skipped %d checks in the last 24 hours because of errors. Those posts went through '

@@ -43,7 +43,7 @@ max=500]]></edit_format_params>
 max=500]]></edit_format_params>
     <relation group_id="nsxTgThresholds" display_order="40"/>
   </option>
-  <option option_id="nsxTgReportFromTier" edit_format="radio" data_type="string" advanced="0" validation_class="NSX\TrustGuard\Option\Validator" validation_method="reportTier">
+  <option option_id="nsxTgReportFromTier" edit_format="radio" data_type="string" advanced="0" validation_class="NSX\TrustGuard\Option\Validator" validation_method="fromTier">
     <default_value><![CDATA[2]]></default_value>
     <edit_format_params><![CDATA[0={{ phrase('nsx_tg_reportfromtier_0') }}
 1={{ phrase('nsx_tg_reportfromtier_1') }}

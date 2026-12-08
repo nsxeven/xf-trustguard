@@ -307,7 +307,7 @@
   <phrase title="option_explain.nsxTgRepeatUrlWindowHours" version_id="10070" version_string="0.1.0"><![CDATA[Default: 24 hours.]]></phrase>
   <phrase title="option_explain.nsxTgReportCooldownHours" version_id="10070" version_string="0.1.0"><![CDATA[Later items are only logged. Default: 24 hours.]]></phrase>
   <phrase title="option_explain.nsxTgReportFromTier" version_id="10070" version_string="0.1.0"><![CDATA[One report in XenForo's report queue, written by the reporter account below, listing the score and the main reasons. At most one open report per member, and at most one per member per day. Default: Tier 2.]]></phrase>
-  <phrase title="option_explain.nsxTgReporterUsername" version_id="10070" version_string="0.1.0"><![CDATA[User name the reports are filed as. Create a plain member account such as "TrustGuard" for this. Default: empty.]]></phrase>
+  <phrase title="option_explain.nsxTgReporterUsername" version_id="10070" version_string="0.1.0"><![CDATA[User name the reports are filed as. Create a plain member account such as "TrustGuard" for this. Without one nothing is reported and the review page shows a warning. Default: empty.]]></phrase>
   <phrase title="option_explain.nsxTgReportsPerHour" version_id="10070" version_string="0.1.0"><![CDATA[Past this, items are only logged and the review page shows a warning, so a wave cannot flood the report queue. Default: 20.]]></phrase>
   <phrase title="option_explain.nsxTgRiskyFileCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 18 points.]]></phrase>
   <phrase title="option_explain.nsxTgRiskyHostCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 30 points.]]></phrase>

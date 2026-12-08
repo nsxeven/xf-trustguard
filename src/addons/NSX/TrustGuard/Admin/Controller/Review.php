@@ -15,6 +15,8 @@ namespace NSX\TrustGuard\Admin\Controller;
 
 use NSX\TrustGuard\Admin\Dashboard;
 use NSX\TrustGuard\Admin\ReviewRow;
+use NSX\TrustGuard\Core\OptionRules;
+use NSX\TrustGuard\Core\Settings;
 use NSX\TrustGuard\Data\EventLog;
 use NSX\TrustGuard\Data\SettingsLoader;
 use NSX\TrustGuard\Data\Stats;
@@ -105,12 +107,23 @@ class Review extends AbstractController
             'rateDay' => $day,
             'rateWeek' => $week,
             'rateRows' => Dashboard::table($day, $week),
-            'warnings' => Dashboard::warnings($day, $settings->int('reportsPerHour')),
+            'warnings' => Dashboard::warnings($day, $settings->int('reportsPerHour'), self::configProblem($settings)),
             'hint' => Dashboard::hint($week, $reportTier),
             'mode' => $settings->mode(),
             'reportsPerHour' => $settings->int('reportsPerHour'),
             'reportedToday' => $day['reported'],
         ];
+    }
+
+    /**
+     * A settings mistake worth a warning, or null.
+     */
+    public static function configProblem(Settings $settings)
+    {
+        if ($settings->mode() !== Settings::MODE_ENFORCE) {
+            return null;
+        }
+        return OptionRules::reporter($settings->int('reportFromTier'), $settings->string('reporterUsername'));
     }
 
     private function contentUrl($contentType, $contentId)

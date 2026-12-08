@@ -98,12 +98,13 @@ class OptionRules
     }
 
     /**
-     * Reports need a reporter account.
+     * Reports need a reporter account. Not a save-time error (the default
+     * has reports on and no account yet); the review page shows it instead.
      */
     public static function reporter($fromTier, $username)
     {
         return ((int) $fromTier > 0 && trim((string) $username) === '')
-            ? 'Enter the reporter account before turning on reports, or set reports to Off.'
+            ? 'Reports are on but no reporter account is set, so nothing is reported. Enter one under Flags & actions, or set "File a report from" to Off.'
             : null;
     }
 

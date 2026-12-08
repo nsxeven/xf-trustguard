@@ -77,9 +77,10 @@ GROUPS = [
          ("reportFromTier", "File a report from",
           "One report in XenForo's report queue, written by the reporter account below, listing the score and "
           "the main reasons. At most one open report per member, and at most one per member per day.",
-          from_tier("reportTier")),
+          from_tier()),
          ("reporterUsername", "Reporter account",
-          "User name the reports are filed as. Create a plain member account such as \"TrustGuard\" for this.",
+          "User name the reports are filed as. Create a plain member account such as \"TrustGuard\" for this. "
+          "Without one nothing is reported and the review page shows a warning.",
           dict(TEXT, validator="reporter")),
          ("reportsPerHour", "Most automatic reports per hour",
           "Past this, items are only logged and the review page shows a warning, so a wave cannot flood the "

@@ -239,6 +239,8 @@ class AuditFindingsTest extends TestCase
 
         $quiet = Dashboard::rates(['tier0' => 5000], 2);
         $this->assertSame([], Dashboard::warnings($quiet, 20));
+        $missing = OptionRules::reporter(2, '');
+        $this->assertSame([$missing], Dashboard::warnings($quiet, 20, $missing), 'missing reporter account is shown');
         $this->assertTrue(strpos(Dashboard::hint($quiet, 2), 'No item reached the report tier') !== false);
         $this->assertTrue(strpos(Dashboard::hint(Dashboard::rates([], 2), 2), 'Not enough') !== false);
 
