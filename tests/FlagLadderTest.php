@@ -97,10 +97,11 @@ class FlagLadderTest extends TestCase
 
     public function testStaffOnlyTextConversationIsNeverRefusedOrReported()
     {
-        $forum = new Forum(self::ALL_OPT_INS);
+        $forum = new Forum(self::ALL_OPT_INS + ['dmFanoutMinRecipients' => 2]);
         $owner = $forum->hijacked(5, 30);
         $forum->changePassword($owner, 600);
-        $verdict = $forum->startConversation($owner, 'I got my account back, please check my posts.', [1], true);
+        $verdict = $forum->startConversation($owner, 'I got my account back, please check my posts.', [1, 2], true);
+        $this->assertNotNull($verdict, 'two staff recipients reach the lowered fan-out count');
         $this->assertFalse($verdict->shouldBlock());
         $this->assertSame([], $verdict->actions);
     }

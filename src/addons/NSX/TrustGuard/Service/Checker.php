@@ -113,15 +113,23 @@ class Checker
             return null;
         }
 
-        $state = (new UserStateStore())->get($this->author->user_id);
         $counters = new CounterStore();
+        $fetch = function (array $keys) use ($counters) {
+            return $counters->fetch($keys);
+        };
+        $fanOutRows = $engine->fanOutGate($prepared, $this->author->user_id, $fetch, \XF::$time);
+        if ($fanOutRows !== null) {
+            // Ordinary conversation without links: one read and one write.
+            $counters->save($fanOutRows);
+            return null;
+        }
+
+        $state = (new UserStateStore())->get($this->author->user_id);
         $verdict = $engine->run(
             $prepared,
             (new AccountHistory())->describe($this->author, $this->settings, $state, \XF::$time),
             $state,
-            function (array $keys) use ($counters) {
-                return $counters->fetch($keys);
-            },
+            $fetch,
             \XF::$time
         );
         if ($verdict->result->errors) {

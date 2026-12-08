@@ -127,18 +127,22 @@ class ReviewFindingsTest extends TestCase
         $forum->changePassword($owner, 600);
         $forum->changeEmail($owner, 600);
         $verdict = $forum->startConversation($owner, 'My account was taken over, I have it back now. Please check my last posts.', [1], true);
-        $this->assertFalse($verdict->shouldBlock(), MustCatchTest::describe($verdict));
-        $this->assertSame(0.0, $verdict->result->accountPoints);
+        $this->assertNull($verdict, 'a link-free message to one person is not scored at all');
+        $this->assertSame(1, $forum->fanOutOnlyChecks);
     }
 
     public function testH6TextOnlyConversationGetsNoAccountPoints()
     {
         $forum = new Forum();
         $owner = $forum->changePassword($forum->hijacked(15, 30), 600);
-        $verdict = $forum->startConversation($owner, 'Hi, long time no see. How are you doing?', [44]);
-        $this->assertSame(0, $verdict->tier);
-        $this->assertArrayNotHasKey('credential_change', $verdict->result->hits);
-        $this->assertArrayNotHasKey('new_network', $verdict->result->hits);
+        $verdict = $forum->startConversation($owner, 'Hi, long time no see. How are you doing?', [44, 45]);
+        $this->assertNull($verdict, 'below the fan-out count only the counter is updated');
+
+        $forum = new Forum(['dmFanoutMinRecipients' => 2]);
+        $owner = $forum->changePassword($forum->hijacked(15, 30), 600);
+        $verdict = $forum->startConversation($owner, 'Hi, long time no see. How are you doing?', [44, 45]);
+        $this->assertNotNull($verdict, 'fan-out reached: full check');
+        $this->assertArrayHasKey('dm_fanout', $verdict->result->hits);
     }
 
     // Code review: Medium

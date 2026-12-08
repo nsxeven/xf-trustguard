@@ -39,6 +39,9 @@ class Forum
     public $posts = [];
     public $lastPostId = 0;
 
+    /** @var int Conversations that only updated the fan-out counter. */
+    public $fanOutOnlyChecks = 0;
+
     private $engine;
     private $nextThreadId = 1000;
 
@@ -183,9 +186,8 @@ class Forum
         if ($account->isExempt && !$this->settings->int('logStaff')) {
             return null;
         }
-        $state = isset($this->states[$userId]) ? $this->states[$userId] : [];
         $counters = $this->counters;
-        $verdict = $this->engine->run($prepared, $account, $state, function (array $keys) use ($counters) {
+        $fetch = function (array $keys) use ($counters) {
             $rows = [];
             foreach ($keys as $key) {
                 $id = HistoryPlanner::key($key[0], $key[1]);
@@ -194,7 +196,17 @@ class Forum
                 }
             }
             return $rows;
-        }, $this->now);
+        };
+        $fanOutRows = $this->engine->fanOutGate($prepared, $userId, $fetch, $this->now);
+        if ($fanOutRows !== null) {
+            $this->fanOutOnlyChecks++;
+            foreach ($fanOutRows as $row) {
+                $this->counters[HistoryPlanner::key($row['user_id'], $row['counter_hash'])] = $row;
+            }
+            return null;
+        }
+        $state = isset($this->states[$userId]) ? $this->states[$userId] : [];
+        $verdict = $this->engine->run($prepared, $account, $state, $fetch, $this->now);
 
         if ($commit) {
             $this->commit($verdict, $userId);

@@ -71,7 +71,7 @@ class HistoryPlanner
         $userMember = $this->hasher->memberHash('user', $userId);
         $container = $draft->containerId
             ? $this->hasher->memberHash('container', $draft->contentType . ':' . $draft->containerId)
-            : random_bytes(4);
+            : random_bytes(CounterWindow::MEMBER_BYTES);
         $urlWindow = $s->int('repeatUrlWindowHours') * 3600;
         $spreadWindow = $s->int('domainSpreadWindowHours') * 3600;
         $historyWindow = $s->int('historyRetentionDays') * 86400;

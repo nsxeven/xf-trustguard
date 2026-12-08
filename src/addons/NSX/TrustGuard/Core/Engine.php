@@ -79,7 +79,43 @@ class Engine
         if ($nothingToScore && $draft->contentType !== Draft::TYPE_CONVERSATION) {
             return null;
         }
-        return new Prepared($draft, $extract, $links, $denied);
+        $prepared = new Prepared($draft, $extract, $links, $denied);
+        $prepared->fanOutOnly = $nothingToScore;
+        return $prepared;
+    }
+
+    /**
+     * For a link-free conversation: count its recipients in the sender's
+     * fan-out row and decide whether the full check is needed.
+     *
+     * @param callable $fetchCounters Same as for run().
+     * @return array|null Counter rows to save when the full check is not
+     *                    needed; null when it is (the recipient count was
+     *                    reached, or the item is not fan-out-only).
+     */
+    public function fanOutGate(Prepared $prepared, $userId, callable $fetchCounters, $now)
+    {
+        if (!$prepared->fanOutOnly || !$prepared->draft->recipientIds) {
+            return $prepared->fanOutOnly ? [] : null;
+        }
+        $hash = $this->hasher->hash('dm', 'recipients');
+        $rows = $fetchCounters([[(int) $userId, $hash]]);
+        $key = HistoryPlanner::key($userId, $hash);
+        $members = [];
+        foreach ($prepared->draft->recipientIds as $recipientId) {
+            $members[] = $this->hasher->memberHash('user', $recipientId);
+        }
+
+        $row = CounterWindow::record(
+            isset($rows[$key]) ? $rows[$key] : null,
+            $now,
+            max(60, $this->settings->int('dmFanoutWindowHours') * 3600),
+            $members
+        );
+        if (CounterWindow::memberCount($row['members']) >= $this->settings->int('dmFanoutMinRecipients')) {
+            return null;
+        }
+        return [$row + ['user_id' => (int) $userId, 'counter_hash' => $hash, 'kind' => HistoryPlanner::KIND_DM]];
     }
 
     /**
