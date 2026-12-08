@@ -2,12 +2,17 @@
 /**
  * Signal: a host made to look like a protected brand.
  *
- * Each host label (and each hyphen-separated part) is folded to a "skeleton":
- * common Cyrillic/Greek homoglyphs and look-alike digits become Latin
- * letters. It fires when the skeleton equals a protected brand, or is within
- * a small edit distance of a long brand (see allowedDistance), and the host
- * is not on the allow list. "f95z0ne-login.com" and "f95zоne.to" (Cyrillic о)
- * both match "f95zone".
+ * Each host label is read as Unicode ("xn--" labels decoded), then the whole
+ * label (hyphens removed) and each hyphen-separated part are folded to a
+ * "skeleton": common Cyrillic/Greek homoglyphs and look-alike digits become
+ * Latin letters. On a host outside the allow list it fires when:
+ *   - a whole label is a brand ("f95zone.cc"),
+ *   - a hyphen part is a brand of 7+ letters ("discord-nitro.gift"); short
+ *     brands such as "mega" are common words inside names ("mega-games"),
+ *   - a part folds to a brand but is spelled differently ("f95z0ne",
+ *     "f95zоne" with a Cyrillic о),
+ *   - a part is one edit or one swap of neighbouring letters away from a
+ *     brand of 9+ letters ("pixeldrian").
  */
 
 namespace NSX\TrustGuard\Signal;
@@ -20,6 +25,8 @@ use NSX\TrustGuard\Core\SignalInterface;
 class LookalikeDomain implements SignalInterface
 {
     const MAX_LABEL = 64;
+    const PLAIN_PART_MIN_BRAND = 7;
+    const FUZZY_MIN_BRAND = 9;
 
     const CONFUSABLES = [
         "\u{0430}" => 'a', "\u{0435}" => 'e', "\u{043E}" => 'o', "\u{0440}" => 'p',
@@ -79,39 +86,81 @@ class LookalikeDomain implements SignalInterface
     }
 
     /**
-     * Edit distance tolerated for a brand. Short brands must match exactly
-     * after folding, because short words sit close to ordinary words.
+     * @param string $host   ASCII host.
+     * @param array  $brands brand => skeleton
+     * @return string|null The imitated brand.
      */
-    public static function allowedDistance($brand)
-    {
-        $length = strlen($brand);
-        if ($length >= 9) {
-            return 2;
-        }
-        return $length >= 7 ? 1 : 0;
-    }
-
-    private function matchBrand($host, array $brands)
+    public function matchBrand($host, array $brands)
     {
         $labels = explode('.', $host);
         array_pop($labels);
 
         foreach ($labels as $label) {
-            if ($label === '' || strlen($label) > self::MAX_LABEL || strpos($label, 'xn--') === 0) {
+            if ($label === '' || strlen($label) > self::MAX_LABEL) {
                 continue;
             }
-            $parts = array_unique(array_merge([str_replace('-', '', $label)], explode('-', $label)));
-            foreach ($parts as $part) {
-                $folded = self::skeleton($part);
-                if (preg_match('/[^\x00-\x7F]/', $folded)) {
-                    continue;
+            $label = HostInspector::labelToUnicode($label);
+            $candidates = [[str_replace('-', '', $label), true]];
+            if (strpos($label, '-') !== false) {
+                foreach (explode('-', $label) as $part) {
+                    $candidates[] = [$part, false];
                 }
-                foreach ($brands as $brand => $brandSkeleton) {
-                    $allowed = self::allowedDistance($brand);
-                    if ($folded === $brandSkeleton || ($allowed > 0 && levenshtein($folded, $brandSkeleton) <= $allowed)) {
-                        return $brand;
-                    }
+            }
+
+            foreach ($candidates as $candidate) {
+                $brand = $this->matchPart($candidate[0], $candidate[1], $brands);
+                if ($brand !== null) {
+                    return $brand;
                 }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * One inserted, removed or changed letter, or two neighbouring letters
+     * swapped ("pixeldrian").
+     */
+    public static function isOneEditAway($a, $b)
+    {
+        if (levenshtein($a, $b) <= 1) {
+            return true;
+        }
+        if (strlen($a) !== strlen($b)) {
+            return false;
+        }
+        $diff = [];
+        for ($i = 0, $len = strlen($a); $i < $len; $i++) {
+            if ($a[$i] !== $b[$i]) {
+                $diff[] = $i;
+            }
+        }
+        return count($diff) === 2 && $diff[1] === $diff[0] + 1
+            && $a[$diff[0]] === $b[$diff[1]] && $a[$diff[1]] === $b[$diff[0]];
+    }
+
+    private function matchPart($part, $isWholeLabel, array $brands)
+    {
+        if ($part === '') {
+            return null;
+        }
+        $folded = self::skeleton($part);
+        if (preg_match('/[^\x00-\x7F]/', $folded)) {
+            return null;
+        }
+        foreach ($brands as $brand => $brandSkeleton) {
+            $length = strlen($brand);
+            if ($part === $brand) {
+                if ($isWholeLabel || $length >= self::PLAIN_PART_MIN_BRAND) {
+                    return $brand;
+                }
+                continue;
+            }
+            if ($folded === $brandSkeleton) {
+                return $brand;
+            }
+            if ($length >= self::FUZZY_MIN_BRAND && self::isOneEditAway($folded, $brandSkeleton)) {
+                return $brand;
             }
         }
         return null;

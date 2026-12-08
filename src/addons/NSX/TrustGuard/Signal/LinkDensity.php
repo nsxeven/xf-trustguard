@@ -4,8 +4,12 @@
  *
  * Adds points per distinct domain above "linkCountMaxDomains", and a flat
  * amount when the item is little more than a non-allow-listed link (fewer
- * than four words, or URLs make up 60% or more of the text). Posts too large
- * to process fully always go to review.
+ * than four words, or URLs make up 60% or more of the text).
+ *
+ * Posts too large to check fully (links past the scanned part, or more links
+ * than the parse cap) go to review when that hidden part may contain links
+ * TrustGuard could not see, or when they already carry unlisted links. A long
+ * post whose links are all allow-listed is not forced to review.
  */
 
 namespace NSX\TrustGuard\Signal;
@@ -38,9 +42,9 @@ class LinkDensity implements SignalInterface
     {
         $s = $context->settings;
         $extract = $context->extract;
+        $unlisted = $context->unlistedLinks();
         $points = 0.0;
         $reasons = [];
-        $oversized = false;
 
         $domainCount = count($extract->domains());
         $extra = $domainCount - $s->int('linkCountMaxDomains');
@@ -48,20 +52,24 @@ class LinkDensity implements SignalInterface
             $points += min($extra * $s->float('linkCountPoints'), $s->float('linkCountCap'));
             $reasons[] = sprintf('%d link domains', $domainCount);
         }
-        if ($extract->truncated || $extract->linkCount > count($extract->links)) {
+
+        $forceReview = $extract->linksBeyondScan || ($extract->tooManyLinks && $unlisted);
+        if ($forceReview) {
             $points = max($points, $s->float('linkCountCap'));
-            $reasons[] = 'oversized post';
-            $oversized = true;
+            $reasons[] = 'too large to check fully';
         }
 
         $totalText = $extract->textLength + $extract->urlLength;
         $mostlyLinks = $extract->wordCount < self::MIN_WORDS
             || ($totalText > 0 && $extract->urlLength / $totalText >= self::URL_SHARE);
-        if ($mostlyLinks && $context->unlistedLinks()) {
+        if ($mostlyLinks && $unlisted) {
             $points += $s->float('linkOnlyPoints');
             $reasons[] = 'link-only post';
         }
 
-        return $points > 0 ? new Hit($points, ucfirst(implode(', ', $reasons)), $oversized) : null;
+        if ($points <= 0 && !$forceReview) {
+            return null;
+        }
+        return new Hit($points, ucfirst(implode(', ', $reasons)), $forceReview);
     }
 }

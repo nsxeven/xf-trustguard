@@ -16,13 +16,21 @@ class Hit
     /** @var string */
     public $reason;
 
-    /** @var bool Forces at least tier 1 whatever the score (deny-list hits). */
+    /** @var bool Forces at least tier 1 whatever the score (oversized posts). */
     public $forcesReview;
 
-    public function __construct($points, $reason, $forcesReview = false)
+    /**
+     * @var float Part of $points that comes only from other accounts' history
+     *            (shared URL or layout). Scorer caps it unless this account
+     *            shows its own risk, so others cannot push a member's score.
+     */
+    public $crossAccountPoints = 0.0;
+
+    public function __construct($points, $reason, $forcesReview = false, $crossAccountPoints = 0.0)
     {
         $this->points = round((float) $points, 1);
         $this->reason = (string) $reason;
         $this->forcesReview = (bool) $forcesReview;
+        $this->crossAccountPoints = round(min((float) $crossAccountPoints, $this->points), 1);
     }
 }

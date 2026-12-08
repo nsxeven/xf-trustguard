@@ -4,7 +4,7 @@
  *
  * Compares this item's SimHash with the user's recent fingerprints. Each one
  * within "nearDuplicateDistance" bits counts as a match. Very short texts
- * get no fingerprint (see ContextBuilder) and never fire.
+ * get no fingerprint (see HistoryPlanner) and never fire.
  */
 
 namespace NSX\TrustGuard\Signal;

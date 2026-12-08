@@ -13,7 +13,7 @@ class Link
     /** @var string Scheme-less normalised URL used for repeat detection. */
     public $url;
 
-    /** @var string Lowercase host, invisible characters removed. */
+    /** @var string Lowercase ASCII host ("xn--" form for Unicode hosts). */
     public $host;
 
     /** @var string Registrable domain (example.co.uk), or the IP for raw-IP hosts. */
@@ -24,6 +24,9 @@ class Link
 
     public $isRawIp = false;
     public $isPunycode = false;
+
+    /** @var bool Written without a scheme or path ("evil.top"). */
+    public $isBare = false;
 
     /** @var bool Userinfo ("user@host") or invisible characters inside the URL. */
     public $isObfuscated = false;

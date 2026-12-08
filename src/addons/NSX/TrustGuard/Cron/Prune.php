@@ -2,20 +2,25 @@
 /**
  * Hourly cron (entry "nsxTgPrune" in _data/cron.xml).
  *
- * Deletes expired rows in batches of 5,000, stopping after about two
- * seconds so a large backlog is spread over several runs:
- *   review log          older than "logRetentionDays"
- *   domain history      older than "historyRetentionDays"
- *   other counters      older than 7 days (their windows are hours long)
- *   user state          idle for "historyRetentionDays"
+ *   1. Switch Heightened back to Normal once its expiry time has passed.
+ *   2. Retry user cleanups that failed when the user was deleted.
+ *   3. Delete expired rows in batches of 5,000, stopping after about two
+ *      seconds so a large backlog is spread over several runs:
+ *        review log       older than "logRetentionDays"
+ *        domain history   unused for "historyRetentionDays"
+ *        other counters   older than 7 days (their windows are hours long)
+ *        user state       idle for "historyRetentionDays"
  */
 
 namespace NSX\TrustGuard\Cron;
 
 use NSX\TrustGuard\Core\HistoryPlanner;
+use NSX\TrustGuard\Core\PresetClock;
+use NSX\TrustGuard\Core\Settings;
 use NSX\TrustGuard\Data\CounterStore;
 use NSX\TrustGuard\Data\EventLog;
 use NSX\TrustGuard\Data\SettingsLoader;
+use NSX\TrustGuard\Data\UserEraser;
 use NSX\TrustGuard\Data\UserStateStore;
 
 class Prune
@@ -23,14 +28,18 @@ class Prune
     const BATCH = 5000;
     const TIME_LIMIT = 2.0;
     const SHORT_COUNTER_DAYS = 7;
+    const HEIGHTENED_SINCE_KEY = 'nsxTgHeightenedSince';
 
     public static function run()
     {
         $settings = SettingsLoader::load();
         $now = \XF::$time;
+
+        self::expireHeightened($settings, $now);
+        (new UserEraser())->retryPending();
+
         $deadline = microtime(true) + self::TIME_LIMIT;
         $historyCutoff = $now - $settings->int('historyRetentionDays') * 86400;
-
         $jobs = [
             [EventLog::TABLE, 'event_date < ?', $now - $settings->int('logRetentionDays') * 86400],
             [CounterStore::TABLE, 'kind = ' . HistoryPlanner::KIND_DOMAIN . ' AND last_seen < ?', $historyCutoff],
@@ -42,6 +51,19 @@ class Prune
                 return;
             }
         }
+    }
+
+    private static function expireHeightened(Settings $settings, $now)
+    {
+        $registry = \XF::registry();
+        $preset = $settings->isHeightened() ? Settings::PRESET_HEIGHTENED : Settings::PRESET_NORMAL;
+        $step = PresetClock::step($preset, (int) $registry->get(self::HEIGHTENED_SINCE_KEY), $now, $settings->int('heightenedExpiryHours'));
+
+        if ($step['expire']) {
+            \XF::repository('XF:Option')->updateOption(SettingsLoader::optionId('preset'), Settings::PRESET_NORMAL);
+            \XF::logError('TrustGuard switched the Heightened preset back to Normal after its expiry time.');
+        }
+        $registry->set(self::HEIGHTENED_SINCE_KEY, $step['since']);
     }
 
     /**

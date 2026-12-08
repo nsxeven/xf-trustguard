@@ -2,11 +2,14 @@
 /**
  * Small windowed counter used for every TrustGuard history row.
  *
- * A row holds a hit count, the time the current window started, and up to 16
- * four-byte member hashes (thread IDs, user IDs or recipients, all hashed).
- * When a window has expired the row starts over. This is an approximation of
- * a sliding window, accurate enough for "3 times in 24 hours" checks while
- * keeping each row a fixed small size.
+ * A row holds a hit count, the time the current window started, the time of
+ * the last hit, and up to 16 four-byte member hashes (thread IDs, user IDs or
+ * recipients, all hashed).
+ *
+ * Fixed windows (repeat counts) start over once first_seen is older than the
+ * window; this approximates a sliding window while keeping each row small.
+ * Sliding rows ("has linked this domain before") stay alive as long as the
+ * last hit is inside the window, so a domain used every week never expires.
  *
  * Pure logic; Data\CounterStore reads and writes the rows.
  */
@@ -21,9 +24,13 @@ class CounterWindow
     /**
      * Whether a stored row is still inside its window.
      */
-    public static function isLive($row, $now, $windowSeconds)
+    public static function isLive($row, $now, $windowSeconds, $sliding = false)
     {
-        return is_array($row) && ($now - (int) $row['first_seen']) <= $windowSeconds;
+        if (!is_array($row)) {
+            return false;
+        }
+        $start = $sliding ? (int) $row['last_seen'] : (int) $row['first_seen'];
+        return ($now - $start) <= $windowSeconds;
     }
 
     /**
@@ -32,9 +39,9 @@ class CounterWindow
      * @param array|null $row     Existing row with hits, members, first_seen, last_seen.
      * @param string[]   $members 4-byte member hashes to add (thread, user or recipient).
      */
-    public static function record($row, $now, $windowSeconds, array $members = [])
+    public static function record($row, $now, $windowSeconds, array $members = [], $sliding = false)
     {
-        if (!self::isLive($row, $now, $windowSeconds)) {
+        if (!self::isLive($row, $now, $windowSeconds, $sliding)) {
             $row = ['hits' => 0, 'members' => '', 'first_seen' => $now, 'last_seen' => $now];
         }
         $row['hits'] = min(65535, (int) $row['hits'] + 1);
@@ -55,11 +62,28 @@ class CounterWindow
 
     public static function hasMember($members, $member)
     {
-        for ($i = 0, $len = strlen($members); $i < $len; $i += self::MEMBER_BYTES) {
+        return self::memberOffset($members, $member) !== null;
+    }
+
+    /**
+     * Remove one member hash, keeping the 4-byte alignment.
+     */
+    public static function removeMember($members, $member)
+    {
+        $offset = self::memberOffset($members, $member);
+        if ($offset === null) {
+            return $members;
+        }
+        return substr($members, 0, $offset) . substr($members, $offset + self::MEMBER_BYTES);
+    }
+
+    private static function memberOffset($members, $member)
+    {
+        for ($i = 0, $len = strlen((string) $members); $i < $len; $i += self::MEMBER_BYTES) {
             if (substr($members, $i, self::MEMBER_BYTES) === $member) {
-                return true;
+                return $i;
             }
         }
-        return false;
+        return null;
     }
 }

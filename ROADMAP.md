@@ -1,6 +1,6 @@
 # Roadmap
 
-TrustGuard 0.1.0 ships 18 signals chosen for the two main problems: link spam and hijacked aged accounts. The design spec (`research/THREAT_MODEL_AND_SCORING_SPEC.md`) describes more. Each item below is an optional module. Adding one follows the same three steps as any signal (see README, "Adding or removing a signal"): one class in `Signal/`, one registry line, its settings in `Core\Settings::DEFAULTS` and `tools/build_data.py`. The notes say where each one gets its data.
+TrustGuard 0.1.0 ships 18 signals chosen for the two main problems: link spam and hijacked aged accounts. The design spec (`research/THREAT_MODEL_AND_SCORING_SPEC.md`) describes more. Each item below is an optional module. Adding one follows the same three steps as any signal (see README, "Adding or removing a signal"): one class in `Signal/`, one registry line, its settings in `Core\Settings::DEFAULTS` and `tools/options_spec.py`. The notes say where each one gets its data.
 
 ## Login and session signals
 
@@ -39,7 +39,9 @@ These need a hook at login time and a short-lived "session risk" that is added t
 | CNT_PASTE | Paste and redirect hosts (pastebin, rentry, telegra.ph) | List option, same as shorteners |
 | Open redirects | `google.com/url?q=`, `l.facebook.com` and similar | Pattern list on host + path; score the inner URL too |
 | IPv6 URLs | `http://[2001:db8::1]/` | The URL pattern excludes `[` and `]` because of BBCode; needs a dedicated pattern |
-| IDN decoding | Decode `xn--` labels before the look-alike check | `idn_to_utf8()` when ext-intl is present |
+| Spaced or worded dots | `evil . top`, `evil dot top` | Too close to ordinary text for 0.1.0; would need context (a path or a "link" word nearby) |
+| Redirect destinations | Unknown shorteners and redirect chains | Deferred job with SSRF protection (no private addresses, HTTPS only, small timeout), off by default |
+| Rendered link targets | Links XenForo creates while rendering (media embeds, auto-linking rules) | Compare with the parsed BBCode output in a test install before deciding |
 
 ## Account context
 
@@ -50,7 +52,6 @@ These need a hook at login time and a short-lived "session risk" that is added t
 
 ## Features around the scorer
 
-- Time-boxed Heightened preset ("heightened for 72 hours", then back to Normal) via a stored end time and the hourly cron.
 - Daily shadow report: per signal, how often it fired and how often staff later approved or deleted the item. Needs the approval queue outcome joined back to the log.
 - Audit table for option changes, preset switches, automatic tier 3/4 actions and staff clears.
 - Moderator-facing review page with its own permission (`tgReview`), so moderators without ACP access can work the log.
@@ -58,5 +59,19 @@ These need a hook at login time and a short-lived "session risk" that is added t
 - Optional Discord or Slack webhook for staff alerts (queued job, HTTPS only, no private addresses).
 - "Seen good" suggestions: domains posted by many trusted users for 30 days and never actioned, offered to staff as allow-list candidates. Never added automatically.
 - Staff feedback statistics: record which signals fired on items staff cleared, for tuning.
-- User group pickers instead of ID text fields for trusted, exempt and quarantine groups (`XF\Option\UserGroup` callbacks, verify names).
 - Deferred shortener expansion and reputation lookups (off by default; job queue only, never inline).
+
+## Deferred from the first review
+
+These were judged too small to matter now or too large for 0.1.0. See `review/FIXES.md` for the full table.
+
+| Finding | What | Why deferred / how to do it |
+|---|---|---|
+| L7 | The secret costs one data-registry read per link check | Usually cached by XenForo's registry cache. If the query log shows it, preload the key in an `app_setup` listener |
+| L11 | Fixed counter windows split bursts at the boundary | Documented approximation. Two half-window buckets per row would fix it at twice the storage |
+| N5 | `ScoreResult::summary()` is used only by tests | Kept as a debugging aid; it costs nothing at runtime |
+| S11 (part) | Spaced dots, redirects, rendered link targets | Listed under "Content signals" above |
+| S12 (part) | Planned secret rotation | A missing secret is now replaced with a logged history reset. A deliberate "rotate secret" button in the ACP would reuse the same steps |
+| S14 (part) | Review rows outlive deleted content | Rows expire with the log retention (90 days). A `post` delete listener could mark rows "content deleted" if staff want it sooner |
+| S15 | Object-level policy for clearing | Any admin with the TrustGuard permission can clear any member by design. A separate "clear trusted members" permission is possible later |
+| Spec C4 | "3rd account reaches tier 1 with no other signals" | Conflicts with S05 (no score raising by other accounts). Cross-account points now need account risk of the poster's own, which real hijacked campaign accounts nearly always show |

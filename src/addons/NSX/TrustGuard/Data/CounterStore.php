@@ -9,6 +9,7 @@
 
 namespace NSX\TrustGuard\Data;
 
+use NSX\TrustGuard\Core\CounterWindow;
 use NSX\TrustGuard\Core\HistoryPlanner;
 
 class CounterStore
@@ -54,6 +55,10 @@ class CounterStore
 
     /**
      * Insert or update rows prepared by HistoryPlanner::pendingRows().
+     *
+     * When the stored window is the same as the one written, the stored hit
+     * count is incremented rather than overwritten, so two posts saved at
+     * the same moment both count.
      */
     public function save(array $rows)
     {
@@ -72,7 +77,8 @@ class CounterStore
             self::TABLE,
             $ordered,
             false,
-            'kind = VALUES(kind), hits = VALUES(hits), members = VALUES(members), '
+            'hits = IF(first_seen = VALUES(first_seen), GREATEST(hits + 1, VALUES(hits)), VALUES(hits)), '
+            . 'kind = VALUES(kind), members = VALUES(members), '
             . 'first_seen = VALUES(first_seen), last_seen = VALUES(last_seen)'
         );
     }
@@ -80,5 +86,32 @@ class CounterStore
     public function deleteUser($userId)
     {
         \XF::db()->delete(self::TABLE, 'user_id = ?', (int) $userId);
+    }
+
+    /**
+     * Remove a deleted user's hashed ID from the shared (user 0) rows.
+     */
+    public function removeGlobalMember($member)
+    {
+        $db = \XF::db();
+        $rows = $db->fetchAll(
+            'SELECT counter_hash, members FROM ' . self::TABLE
+            . ' WHERE user_id = 0 AND kind IN (' . implode(',', HistoryPlanner::GLOBAL_KINDS) . ') AND INSTR(members, ?) > 0',
+            $member
+        );
+        foreach ($rows as $row) {
+            $members = CounterWindow::removeMember($row['members'], $member);
+            if ($members !== $row['members']) {
+                $db->update(self::TABLE, ['members' => $members], 'user_id = 0 AND counter_hash = ?', $row['counter_hash']);
+            }
+        }
+    }
+
+    /**
+     * Delete all hashed history (used when the secret had to be replaced).
+     */
+    public function deleteAll()
+    {
+        \XF::db()->emptyTable(self::TABLE);
     }
 }

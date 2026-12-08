@@ -4,8 +4,9 @@
  *
  * Created by Setup at install and kept in XenForo's data registry rather
  * than in an option, so it never leaves the site in an options export.
- * Deleting it (or uninstalling) makes all stored hashes meaningless, which
- * in effect resets TrustGuard's history.
+ * If it goes missing (registry cleared, mismatched backup restore), a new
+ * one is created, the old hashed history is deleted because it can no
+ * longer be matched, and an error is logged so staff know history restarted.
  */
 
 namespace NSX\TrustGuard\Data;
@@ -15,14 +16,17 @@ class Secret
     const REGISTRY_KEY = 'nsxTgSecret';
 
     /**
-     * Current secret; creates one if it is missing.
+     * Current secret; replaces a missing one (see the file header).
      */
     public static function get()
     {
         $secret = \XF::registry()->get(self::REGISTRY_KEY);
-        if (!is_string($secret) || strlen($secret) < 32) {
-            $secret = self::create();
+        if (is_string($secret) && strlen($secret) >= 32) {
+            return $secret;
         }
+        $secret = self::create();
+        self::resetHashedHistory();
+        \XF::logError('TrustGuard secret was missing; created a new one and cleared hashed history.');
         return $secret;
     }
 
@@ -36,5 +40,11 @@ class Secret
     public static function delete()
     {
         \XF::registry()->delete(self::REGISTRY_KEY);
+    }
+
+    private static function resetHashedHistory()
+    {
+        (new CounterStore())->deleteAll();
+        \XF::db()->update(UserStateStore::TABLE, ['fingerprints' => '', 'countries' => ''], '1 = 1');
     }
 }

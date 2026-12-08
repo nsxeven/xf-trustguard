@@ -3,14 +3,17 @@
  * Install, upgrade and uninstall steps.
  *
  * Install creates three small tables and the per-install HMAC secret.
- * Uninstall drops the tables and the secret. Quarantine group memberships
- * added by TrustGuard are left in place on uninstall so staff can review
- * them (they are listed under the "nsxTgQuarantine" user group change key).
+ * Uninstall drops the tables, the secret and TrustGuard's registry keys.
+ * Quarantine group memberships added by TrustGuard are left in place on
+ * uninstall so staff can review them (they are listed under the
+ * "nsxTgQuarantine" user group change key).
  */
 
 namespace NSX\TrustGuard;
 
+use NSX\TrustGuard\Cron\Prune;
 use NSX\TrustGuard\Data\Secret;
+use NSX\TrustGuard\Data\UserEraser;
 use XF\AddOn\AbstractSetup;
 use XF\AddOn\StepRunnerInstallTrait;
 use XF\AddOn\StepRunnerUninstallTrait;
@@ -51,6 +54,7 @@ class Setup extends AbstractSetup
     public function uninstallStep2()
     {
         Secret::delete();
+        \XF::registry()->delete([UserEraser::PENDING_KEY, Prune::HEIGHTENED_SINCE_KEY]);
     }
 
     // Tables
@@ -65,6 +69,7 @@ class Setup extends AbstractSetup
                 $table->addColumn('hold_links_until', 'int')->setDefault(0);
                 $table->addColumn('last_alert_date', 'int')->setDefault(0);
                 $table->addColumn('dampen_until', 'int')->setDefault(0);
+                $table->addColumn('contained_at', 'int')->setDefault(0);
                 $table->addColumn('fingerprints', 'varbinary', 240)->setDefault('');
                 $table->addColumn('countries', 'varbinary', 40)->setDefault('');
                 $table->addColumn('link_items', 'smallint')->setDefault(0);
@@ -93,6 +98,7 @@ class Setup extends AbstractSetup
                 $table->addColumn('user_score', 'float')->setDefault(0);
                 $table->addColumn('tier', 'tinyint')->setDefault(0);
                 $table->addColumn('actions', 'varbinary', 100)->setDefault('');
+                $table->addColumn('applied', 'varbinary', 100)->setDefault('');
                 $table->addColumn('enforced', 'tinyint')->setDefault(0);
                 $table->addColumn('preset', 'varbinary', 20)->setDefault('');
                 $table->addColumn('signals', 'blob');
@@ -101,6 +107,7 @@ class Setup extends AbstractSetup
                 $table->addColumn('reviewed_date', 'int')->setDefault(0);
                 $table->addKey(['user_id', 'event_date']);
                 $table->addKey('event_date');
+                $table->addKey(['tier', 'event_date']);
                 $table->addKey(['review_state', 'tier', 'event_date']);
             },
         ];

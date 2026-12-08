@@ -24,7 +24,7 @@ class UserStateStore
         }
         $state = array_merge(Engine::STATE_DEFAULTS, array_intersect_key($row, Engine::STATE_DEFAULTS));
         $state['score'] = (float) $state['score'];
-        foreach (['score_date', 'hold_links_until', 'last_alert_date', 'dampen_until', 'link_items', 'last_seen'] as $key) {
+        foreach (['score_date', 'hold_links_until', 'last_alert_date', 'dampen_until', 'contained_at', 'link_items', 'last_seen'] as $key) {
             $state[$key] = (int) $state[$key];
         }
         return $state;
@@ -58,6 +58,26 @@ class UserStateStore
     public function touchAlert($userId, $time)
     {
         \XF::db()->update(self::TABLE, ['last_alert_date' => (int) $time], 'user_id = ?', (int) $userId);
+    }
+
+    /**
+     * Remember when TrustGuard moved the password date, so the credential
+     * signal does not mistake it for a password change by the user.
+     */
+    public function markContained($userId, $time)
+    {
+        \XF::db()->update(self::TABLE, ['contained_at' => (int) $time], 'user_id = ?', (int) $userId);
+    }
+
+    /**
+     * Link hold end time, for the fail-safe path. Returns 0 if unknown.
+     */
+    public function holdUntil($userId)
+    {
+        return (int) \XF::db()->fetchOne(
+            'SELECT hold_links_until FROM ' . self::TABLE . ' WHERE user_id = ?',
+            (int) $userId
+        );
     }
 
     public function deleteUser($userId)

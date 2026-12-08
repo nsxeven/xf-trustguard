@@ -4,7 +4,7 @@
  *
  * To add a signal: create one class in this folder implementing
  * Core\SignalInterface, add one line below, and add its options in
- * Core\Settings::DEFAULTS and tools/build_data.py. To remove one, delete the
+ * Core\Settings::DEFAULTS and tools/options_spec.py. To remove one, delete the
  * line (or set its points option to 0 in the ACP).
  */
 

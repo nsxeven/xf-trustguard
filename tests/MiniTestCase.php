@@ -58,6 +58,16 @@ class MiniTestCase
         $this->check($actual <= $maximum, $message ?: "Expected <= $maximum, got $actual");
     }
 
+    public function assertGreaterThan($minimum, $actual, $message = '')
+    {
+        $this->check($actual > $minimum, $message ?: "Expected > $minimum, got $actual");
+    }
+
+    public function assertNotContains($needle, array $haystack, $message = '')
+    {
+        $this->check(!in_array($needle, $haystack, true), $message ?: "Unexpected value $needle");
+    }
+
     public function assertLessThan($maximum, $actual, $message = '')
     {
         $this->check($actual < $maximum, $message ?: "Expected < $maximum, got $actual");

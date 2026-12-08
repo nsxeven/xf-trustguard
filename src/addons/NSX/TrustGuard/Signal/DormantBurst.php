@@ -33,7 +33,7 @@ class DormantBurst implements SignalInterface
 
     public function evaluate(Context $context)
     {
-        if ($context->previousActivity <= 0 || !$context->links) {
+        if ($context->previousActivity <= 0 || !$context->hasRiskyReach()) {
             return null;
         }
         $s = $context->settings;

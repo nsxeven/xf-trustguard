@@ -5,11 +5,11 @@ namespace NSX\TrustGuard\Tests;
 use NSX\TrustGuard\Core\ActionLadder;
 use NSX\TrustGuard\Core\Context;
 use NSX\TrustGuard\Core\ExtractResult;
-use NSX\TrustGuard\Core\Hit;
 use NSX\TrustGuard\Core\Scorer;
 use NSX\TrustGuard\Core\Settings;
 use NSX\TrustGuard\Core\SignalInterface;
 use NSX\TrustGuard\Core\UserScore;
+use NSX\TrustGuard\Tests\Support\FixedSignal;
 use PHPUnit\Framework\TestCase;
 
 class ScorerTest extends TestCase
@@ -103,7 +103,9 @@ class ScorerTest extends TestCase
     {
         $off = new ActionLadder(new Settings());
         $this->assertSame(['moderate', 'hold_links', 'alert'], $off->actionsFor(4));
-        $on = new ActionLadder(new Settings(['containmentEnabled' => 1]));
+        $noGroup = new ActionLadder(new Settings(['containmentEnabled' => 1]));
+        $this->assertSame(['moderate', 'hold_links', 'alert'], $noGroup->actionsFor(4));
+        $on = new ActionLadder(new Settings(['containmentEnabled' => 1, 'quarantineGroupId' => 9]));
         $this->assertSame(['moderate', 'hold_links', 'alert', 'contain'], $on->actionsFor(4));
         $this->assertSame([], $on->actionsFor(0));
     }
@@ -123,7 +125,7 @@ class ScorerTest extends TestCase
         $this->assertSame(2, $s->int('domainSpreadMinThreads'));
         $this->assertSame(72, $s->int('halfLifeHours'));
         $this->assertSame(4, $s->int('nearDuplicateDistance'));
-        $this->assertEqualsWithDelta(100.0, $s->float('denyDomainPoints'), 0.01);
+        $this->assertEqualsWithDelta(40.0, $s->float('denyDomainPoints'), 0.01);
         $this->assertEqualsWithDelta(3.0, $s->float('allowCreditPoints'), 0.01);
         $this->assertEqualsWithDelta(0.5, $s->trustedMultiplier(), 0.01);
     }
@@ -145,54 +147,12 @@ class ScorerTest extends TestCase
             $key = lcfirst(substr((string) $option['option_id'], strlen('nsxTg')));
             $seen[$key] = true;
             $this->assertArrayHasKey($key, Settings::DEFAULTS, "Option $key has no default in Settings");
-            $this->assertSame((string) Settings::DEFAULTS[$key], (string) $option->default_value, "Default for $key differs");
+            $default = Settings::DEFAULTS[$key];
+            $expected = is_array($default) ? json_encode($default) : (string) $default;
+            $this->assertSame($expected, (string) $option->default_value, "Default for $key differs");
         }
         foreach (array_keys(Settings::DEFAULTS) as $key) {
             $this->assertArrayHasKey($key, $seen, "Setting $key has no ACP option");
         }
-    }
-}
-
-/**
- * Test double: a signal that returns fixed points (or throws).
- */
-class FixedSignal implements SignalInterface
-{
-    private $id;
-    private $group;
-    private $points;
-    private $forces;
-    private $throws;
-
-    public function __construct($id, $group, $points, $forces = false, $throws = false)
-    {
-        $this->id = $id;
-        $this->group = $group;
-        $this->points = $points;
-        $this->forces = $forces;
-        $this->throws = $throws;
-    }
-
-    public function id()
-    {
-        return $this->id;
-    }
-
-    public function label()
-    {
-        return $this->id;
-    }
-
-    public function group()
-    {
-        return $this->group;
-    }
-
-    public function evaluate(Context $context)
-    {
-        if ($this->throws) {
-            throw new \RuntimeException('boom');
-        }
-        return new Hit($this->points, 'fixed', $this->forces);
     }
 }

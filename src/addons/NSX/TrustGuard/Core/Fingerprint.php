@@ -8,7 +8,7 @@
  * spoilers plus the linked domains) that stays the same when spammers swap
  * synonyms but keep the template. It is hashed by Hasher before storage.
  *
- * Called by Service\ContextBuilder with ExtractResult::$authoredText, which
+ * Called by Core\HistoryPlanner with ExtractResult::$authoredText, which
  * already has quotes removed.
  */
 

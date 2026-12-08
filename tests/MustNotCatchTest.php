@@ -6,6 +6,7 @@
 namespace NSX\TrustGuard\Tests;
 
 use NSX\TrustGuard\Core\Draft;
+use NSX\TrustGuard\Core\Settings;
 use NSX\TrustGuard\Tests\Support\Forum;
 use PHPUnit\Framework\TestCase;
 
@@ -15,39 +16,30 @@ class MustNotCatchTest extends TestCase
         . "https://mega.nz/file/aaa#k1\nhttps://pixeldrain.com/u/bbb\nhttps://gofile.io/d/ccc\n"
         . "https://www.mediafire.com/file/ddd\nhttps://workupload.com/file/eee";
 
-    private function assertTier0($verdict, $label)
+    public static function assertTier0(TestCase $test, $verdict, $label)
     {
         if ($verdict === null) {
-            $this->assertNull($verdict);
+            $test->assertNull($verdict);
             return;
         }
-        $this->assertSame(0, $verdict->tier, sprintf(
-            '%s: tier %d, score %.1f [%s]',
-            $label,
-            $verdict->tier,
-            $verdict->itemScore,
-            json_encode($verdict->result->summary())
-        ));
+        $test->assertSame(0, $verdict->tier, $label . ': ' . MustCatchTest::describe($verdict));
     }
 
     public function testF1DeveloperPostsMirrors()
     {
         $forum = new Forum();
-        $dev = $forum->veteranWithLinks(1);
-        $dev->isTrusted = true;
-        $verdict = $forum->reply($dev, self::MIRRORS, 55);
-        $this->assertTier0($verdict, 'F1');
+        $verdict = $forum->reply($forum->trust($forum->veteranWithLinks(1)), self::MIRRORS, 55);
+        self::assertTier0($this, $verdict, 'F1');
         $this->assertEqualsWithDelta(0.0, $verdict->itemScore, 0.01);
     }
 
     public function testF2UploaderRepeatsSameMegaFolder()
     {
         $forum = new Forum();
-        $uploader = $forum->veteranWithLinks(2);
-        $uploader->isTrusted = true;
+        $uploader = $forum->trust($forum->veteranWithLinks(2));
         for ($i = 0; $i < 6; $i++) {
             $verdict = $forum->reply($uploader, "Updated, same folder as always\nhttps://mega.nz/folder/XyZ#key", 200 + $i);
-            $this->assertTier0($verdict, "F2 post $i");
+            self::assertTier0($this, $verdict, "F2 post $i");
             $forum->advance(600);
         }
     }
@@ -55,22 +47,23 @@ class MustNotCatchTest extends TestCase
     public function testF3RegularUserPostsStoreLink()
     {
         $forum = new Forum();
-        $this->assertTier0($forum->reply($forum->veteran(3), 'Buy it here https://store.steampowered.com/app/123'), 'F3a');
-        $this->assertTier0($forum->reply($forum->veteran(4), 'itch page: https://someone.itch.io/game'), 'F3b');
+        self::assertTier0($this, $forum->reply($forum->veteran(3), 'Buy it here https://store.steampowered.com/app/123'), 'F3a');
+        self::assertTier0($this, $forum->reply($forum->veteran(4), 'itch page: https://someone.itch.io/game'), 'F3b');
     }
 
     public function testF4TravellerWithoutLinksIsNotScored()
     {
         $forum = new Forum();
-        $account = $forum->veteran(5);
-        $account->isNewNetwork = true;
-        $this->assertNull($forum->reply($account, 'Posting from my holiday, loving the new chapter!'));
+        $userId = $forum->moveToNewNetwork($forum->veteran(5));
+        $this->assertNull($forum->reply($userId, 'Posting from my holiday, loving the new chapter!'));
     }
 
     public function testF5QuotingSpamToWarnOthers()
     {
         $forum = new Forum();
-        $message = "Don't click this, it's malware:\n[QUOTE=\"bad, post: 9\"]Patch https://unknown-host.top/x.exe pass: 1234[/QUOTE]";
+        $forum->reply($forum->hijacked(66), 'Patch https://unknown-host.top/x.exe pass: 1234');
+        $spamPostId = $forum->lastPostId;
+        $message = "Don't click this, it's malware:\n[QUOTE=\"bad, post: $spamPostId, member: 66\"]Patch https://unknown-host.top/x.exe pass: 1234[/QUOTE]";
         $this->assertNull($forum->reply($forum->veteran(6), $message));
     }
 
@@ -92,7 +85,7 @@ class MustNotCatchTest extends TestCase
             $verdict = $forum->reply($forum->veteranWithLinks($user), 'Fix is here https://github.com/dev/game/releases/tag/v2');
             $forum->advance(60);
         }
-        $this->assertTier0($verdict, 'F7');
+        self::assertTier0($this, $verdict, 'F7');
     }
 
     public function testF8DormantUserSaysHello()
@@ -103,9 +96,8 @@ class MustNotCatchTest extends TestCase
 
     public function testF9StaffAreNeverActioned()
     {
-        $forum = new Forum(['denyDomains' => 'evil-cdn.example']);
-        $moderator = $forum->veteran(10);
-        $moderator->isExempt = true;
+        $forum = new Forum(['denyDomains' => 'evil-cdn.example', 'logStaff' => 1]);
+        $moderator = $forum->makeStaff($forum->veteran(10));
         $verdict = $forum->reply($moderator, 'Warning: do not download from https://evil-cdn.example/x');
         $this->assertFalse($verdict->enforced);
         $this->assertFalse($verdict->shouldModerate());
@@ -114,9 +106,8 @@ class MustNotCatchTest extends TestCase
     public function testF10DynamicIpAloneDoesNothing()
     {
         $forum = new Forum();
-        $account = $forum->veteranWithLinks(11);
-        $account->isNewNetwork = true;
-        $this->assertTier0($forum->reply($account, 'The dev posted the update on https://patreon.com/somedev'), 'F10');
+        $userId = $forum->moveToNewNetwork($forum->veteranWithLinks(11));
+        self::assertTier0($this, $forum->reply($userId, 'The dev posted the update on https://patreon.com/somedev'), 'F10');
     }
 
     public function testF11CyrillicBodyTextIsFine()
@@ -124,7 +115,7 @@ class MustNotCatchTest extends TestCase
         $forum = new Forum();
         $message = "Перевод готов, спасибо всем! Скачать: https://mega.nz/file/abc#key";
         $verdict = $forum->reply($forum->veteranWithLinks(12), $message);
-        $this->assertTier0($verdict, 'F11');
+        self::assertTier0($this, $verdict, 'F11');
         $this->assertArrayNotHasKey('risky_host', $verdict->result->hits);
         $this->assertArrayNotHasKey('lookalike_domain', $verdict->result->hits);
     }
@@ -132,17 +123,14 @@ class MustNotCatchTest extends TestCase
     public function testF12PasswordHintOnAllowListedHostByTrustedUser()
     {
         $forum = new Forum();
-        $dev = $forum->veteranWithLinks(13);
-        $dev->isTrusted = true;
-        $verdict = $forum->reply($dev, "Archive password: f95zone\nhttps://mega.nz/file/abc#key");
-        $this->assertTier0($verdict, 'F12');
+        $dev = $forum->trust($forum->veteranWithLinks(13));
+        self::assertTier0($this, $forum->reply($dev, "Archive password: f95zone\nhttps://mega.nz/file/abc#key"), 'F12');
     }
 
     public function testF13TranslatorPostsPatchInSeveralThreads()
     {
         $forum = new Forum();
-        $translator = $forum->veteranWithLinks(14);
-        $translator->isTrusted = true;
+        $translator = $forum->trust($forum->veteranWithLinks(14));
         $verdict = null;
         for ($i = 0; $i < 3; $i++) {
             $verdict = $forum->reply($translator, "Translation patch updated\nhttps://translations.example/patch-ru.zip");
@@ -163,7 +151,7 @@ class MustNotCatchTest extends TestCase
 
     public function testOffModeIsHandledByCaller()
     {
-        $this->assertSame('off', (new \NSX\TrustGuard\Core\Settings(['mode' => 'off']))->mode());
+        $this->assertSame('off', (new Settings(['mode' => 'off']))->mode());
     }
 
     public function testReplyInOwnThreadIsDiscounted()
@@ -182,7 +170,7 @@ class MustNotCatchTest extends TestCase
             }
             $scores[$own ? 'own' : 'other'] = $verdict->itemScore;
             if ($own) {
-                $this->assertTier0($verdict, 'own thread');
+                self::assertTier0($this, $verdict, 'own thread');
             }
         }
         $this->assertLessThan($scores['other'], $scores['own']);

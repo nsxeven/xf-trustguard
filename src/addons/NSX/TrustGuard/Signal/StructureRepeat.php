@@ -3,10 +3,12 @@
  * Signal: the same post layout repeated.
  *
  * The layout hash (line types plus linked domains, see Fingerprint::layout)
- * survives synonym swaps. Fires when this user reused the layout
+ * survives synonym swaps. Only layouts with some structure are tracked (see
+ * HistoryPlanner::layoutIsDistinctive), so one-line "look at this" posts
+ * never match. Fires when this user reused the layout
  * "structureUserMinCount" times in the window, or when
- * "structureGlobalMinUsers" different accounts used it (a campaign run
- * through several hijacked accounts).
+ * "structureGlobalMinUsers" different accounts used it. The second case
+ * counts as cross-account points unless this user also reused it.
  */
 
 namespace NSX\TrustGuard\Signal;
@@ -35,15 +37,17 @@ class StructureRepeat implements SignalInterface
     public function evaluate(Context $context)
     {
         $s = $context->settings;
-        if ($s->float('structurePoints') <= 0 || !$context->unlistedLinks()) {
+        $points = $s->float('structurePoints');
+        if ($points <= 0 || $context->layoutRepeats === 0) {
             return null;
         }
 
-        if ($context->layoutUsers >= $s->int('structureGlobalMinUsers')) {
-            return new Hit($s->float('structurePoints'), sprintf('Layout used by %d accounts', $context->layoutUsers));
-        }
         if ($context->layoutRepeats >= $s->int('structureUserMinCount')) {
-            return new Hit($s->float('structurePoints'), sprintf('Layout reused %d times', $context->layoutRepeats));
+            return new Hit($points, sprintf('Layout reused %d times', $context->layoutRepeats));
+        }
+        if ($context->layoutUsers >= $s->int('structureGlobalMinUsers')) {
+            $crossAccount = $context->layoutRepeats >= 2 ? 0.0 : $points;
+            return new Hit($points, sprintf('Layout used by %d accounts', $context->layoutUsers), false, $crossAccount);
         }
         return null;
     }

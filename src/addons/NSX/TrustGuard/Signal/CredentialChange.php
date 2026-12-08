@@ -3,7 +3,9 @@
  * Signal: password or email changed shortly before posting links.
  *
  * Attackers who take over an account often change the password or email
- * to keep it. Both are read from XenForo's own records (see ContextBuilder).
+ * to keep it. Only counted on items with a link or a DM fan-out, so an
+ * owner who just recovered their account can still message staff. Both are
+ * read from XenForo's own records (see Core\AccountFacts).
  */
 
 namespace NSX\TrustGuard\Signal;
@@ -31,6 +33,9 @@ class CredentialChange implements SignalInterface
 
     public function evaluate(Context $context)
     {
+        if (!$context->hasRiskyReach()) {
+            return null;
+        }
         $s = $context->settings;
         $points = 0.0;
         $reasons = [];

@@ -7,7 +7,8 @@
  * user's history in XenForo's own IP log. The country check only runs when
  * an admin names a country header set by their proxy (for example
  * Cloudflare's CF-IPCountry); there is no GeoIP lookup. Either fact may be
- * unknown (null), in which case it adds nothing.
+ * unknown (null), in which case it adds nothing. Like all account signals it
+ * only counts on items with a link or a DM fan-out.
  */
 
 namespace NSX\TrustGuard\Signal;
@@ -35,6 +36,9 @@ class NewNetwork implements SignalInterface
 
     public function evaluate(Context $context)
     {
+        if (!$context->hasRiskyReach()) {
+            return null;
+        }
         $s = $context->settings;
         $points = 0.0;
         $reasons = [];

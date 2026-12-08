@@ -1,15 +1,35 @@
 <xf:title>{{ phrase('nsx_tg_review_title') }}</xf:title>
 <xf:description>{{ phrase('nsx_tg_review_description') }}</xf:description>
 
+<xf:css>
+.nsxTgFilters { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+.nsxTgFilters-label { font-weight: bold; margin-right: 4px; }
+.nsxTgFilters .button.is-active { background: #185886; color: #fff; }
+.nsxTgChip { display: inline-block; margin: 1px 2px; padding: 1px 7px; border-radius: 10px; font-size: 11px; white-space: nowrap; background: #eef3f8; border: 1px solid #d3dde8; }
+.nsxTgChip--high { background: #fde8e8; border-color: #f2b8b8; color: #8a1f1f; }
+.nsxTgChip--medium { background: #fff4e0; border-color: #f0d29a; color: #7a5200; }
+.nsxTgTier { display: inline-block; min-width: 18px; padding: 1px 6px; border-radius: 3px; font-weight: bold; text-align: center; color: #fff; background: #8a9aa9; }
+.nsxTgTier--1 { background: #c9a227; } .nsxTgTier--2 { background: #d9822b; } .nsxTgTier--3 { background: #c8452c; } .nsxTgTier--4 { background: #8e1b1b; }
+.nsxTgScore { font-size: 15px; font-weight: bold; }
+</xf:css>
+
 <div class="block">
 	<div class="block-outer">
-		<div class="block-outer-main">
-			<div class="buttonGroup">
-				<xf:button href="{{ link('trustguard', null, {'min_tier': 0}) }}" class="button--link">{{ phrase('nsx_tg_filter_all') }}</xf:button>
-				<xf:button href="{{ link('trustguard', null, {'min_tier': 1}) }}" class="button--link">{{ phrase('nsx_tg_filter_tier1') }}</xf:button>
-				<xf:button href="{{ link('trustguard', null, {'min_tier': 3}) }}" class="button--link">{{ phrase('nsx_tg_filter_tier3') }}</xf:button>
-				<xf:button href="{{ link('trustguard', null, {'min_tier': $filters.min_tier, 'show_cleared': 1}) }}" class="button--link">{{ phrase('nsx_tg_filter_show_cleared') }}</xf:button>
-			</div>
+		<div class="nsxTgFilters">
+			<span>
+				<span class="nsxTgFilters-label">{{ phrase('nsx_tg_filter_tier') }}</span>
+				<a href="{{ link('trustguard', null, {'min_tier': 0, 'period': $filters.period, 'show_cleared': $filters.show_cleared}) }}" class="button button--small {{ $filters.min_tier == 0 ? 'is-active' : '' }}">{{ phrase('nsx_tg_filter_all_tiers') }}</a>
+				<xf:foreach loop="$tiers" value="$tier">
+					<a href="{{ link('trustguard', null, {'min_tier': $tier, 'period': $filters.period, 'show_cleared': $filters.show_cleared}) }}" class="button button--small {{ $filters.min_tier == $tier ? 'is-active' : '' }}">{{ phrase('nsx_tg_filter_tier_x_up', {'tier': $tier}) }}</a>
+				</xf:foreach>
+			</span>
+			<span>
+				<span class="nsxTgFilters-label">{{ phrase('nsx_tg_filter_period') }}</span>
+				<xf:foreach loop="$periods" value="$period">
+					<a href="{{ link('trustguard', null, {'min_tier': $filters.min_tier, 'period': $period, 'show_cleared': $filters.show_cleared}) }}" class="button button--small {{ $filters.period == $period ? 'is-active' : '' }}">{{ phrase('nsx_tg_period_' . $period) }}</a>
+				</xf:foreach>
+			</span>
+			<a href="{{ link('trustguard', null, {'min_tier': $filters.min_tier, 'period': $filters.period, 'show_cleared': ($filters.show_cleared ? 0 : 1)}) }}" class="button button--small {{ $filters.show_cleared ? 'is-active' : '' }}">{{ phrase('nsx_tg_filter_show_cleared') }}</a>
 		</div>
 	</div>
 
@@ -18,16 +38,19 @@
 			<xf:if is="$events is not empty">
 				<xf:datalist data-xf-init="responsive-data-list">
 					<xf:datarow rowtype="header">
-						<xf:cell>{{ phrase('nsx_tg_column_user') }}</xf:cell>
-						<xf:cell>{{ phrase('nsx_tg_column_date') }}</xf:cell>
-						<xf:cell>{{ phrase('nsx_tg_column_content') }}</xf:cell>
-						<xf:cell>{{ phrase('nsx_tg_column_result') }}</xf:cell>
+						<xf:cell>{{ phrase('nsx_tg_column_time') }}</xf:cell>
+						<xf:cell>{{ phrase('nsx_tg_column_member') }}</xf:cell>
+						<xf:cell>{{ phrase('nsx_tg_column_where') }}</xf:cell>
+						<xf:cell>{{ phrase('nsx_tg_column_score') }}</xf:cell>
+						<xf:cell>{{ phrase('nsx_tg_column_tier') }}</xf:cell>
 						<xf:cell>{{ phrase('nsx_tg_column_signals') }}</xf:cell>
+						<xf:cell>{{ phrase('nsx_tg_column_action') }}</xf:cell>
 						<xf:cell>&nbsp;</xf:cell>
 					</xf:datarow>
 
 					<xf:foreach loop="$events" value="$event">
 						<xf:datarow>
+							<xf:cell><xf:date time="{$event.event_date}" /></xf:cell>
 							<xf:cell>
 								<xf:if is="$event.user">
 									<a href="{{ link('users/edit', $event.user) }}">{$event.user.username}</a>
@@ -35,26 +58,26 @@
 									{{ phrase('nsx_tg_deleted_user', {'id': $event.user_id}) }}
 								</xf:if>
 							</xf:cell>
-							<xf:cell><xf:date time="{$event.event_date}" /></xf:cell>
 							<xf:cell>
 								<xf:if is="$event.content_url">
-									<a href="{$event.content_url}" target="_blank" rel="noopener">{$event.content_type} {$event.content_id}</a>
+									<a href="{$event.content_url}" target="_blank" rel="noopener">{$event.where}</a>
 								<xf:else />
-									{$event.content_type}
+									{$event.where}
+								</xf:if>
+							</xf:cell>
+							<xf:cell><span class="nsxTgScore" title="Item {$event.item_score}, running {$event.user_score}">{$event.score}</span></xf:cell>
+							<xf:cell><span class="nsxTgTier nsxTgTier--{$event.tier}" title="{$event.tier_name}">{$event.tier}</span></xf:cell>
+							<xf:cell>
+								<xf:foreach loop="$event.chips" value="$chip">
+									<span class="nsxTgChip nsxTgChip--{$chip.tone}" title="{$chip.reason}">{$chip.label} +{$chip.points}</span>
+								</xf:foreach>
+								<xf:if is="$event.more_signals is not empty">
+									<span class="nsxTgChip" title="{$event.more_text}">{{ phrase('nsx_tg_more_signals_x', {'count': $event.more_count}) }}</span>
 								</xf:if>
 							</xf:cell>
 							<xf:cell>
-								<div>{{ phrase('nsx_tg_tier_x', {'tier': $event.tier}) }}</div>
-								<div class="u-muted">{{ phrase('nsx_tg_scores_x_y', {'item': $event.item_score, 'user': $event.user_score}) }}</div>
-								<xf:if is="!$event.enforced"><span class="label label--subtle">{{ phrase('nsx_tg_logged_only') }}</span></xf:if>
+								{$event.action}
 								<xf:if is="$event.cleared"><span class="label label--green">{{ phrase('nsx_tg_cleared') }}</span></xf:if>
-							</xf:cell>
-							<xf:cell>
-								<ul class="listPlain">
-									<xf:foreach loop="$event.signals" value="$signal">
-										<li><b>{$signal.label}</b> ({$signal.points}): {$signal.reason}</li>
-									</xf:foreach>
-								</ul>
 							</xf:cell>
 							<xf:cell>
 								<xf:if is="!$event.cleared">
@@ -68,7 +91,7 @@
 					</xf:foreach>
 				</xf:datalist>
 			<xf:else />
-				<div class="block-row">{{ phrase('nsx_tg_no_events') }}</div>
+				<div class="block-row block-row--minor">{{ phrase('nsx_tg_no_events') }}</div>
 			</xf:if>
 		</div>
 		<div class="block-footer">

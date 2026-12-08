@@ -1,10 +1,10 @@
 <?php
 /**
- * Builds a Core\Account from XenForo's own records.
+ * Reads XenForo's own records about the poster for Core\AccountFacts.
  *
  *   previous activity   session 'previousActivity', else xf_user.last_activity
- *   credential changes  xf_change_log (email), xf_user_profile.password_date
- *   network history     xf_ip, compared by /24 or /48 prefix in memory
+ *   credential changes  xf_change_log (email, password), xf_user_profile.password_date
+ *   network history     xf_ip inside AccountFacts::ipWindow()
  *   country             optional proxy header named in the options
  *
  * Two indexed queries per check. Called by Service\Checker.
@@ -12,8 +12,7 @@
 
 namespace NSX\TrustGuard\Data;
 
-use NSX\TrustGuard\Core\Account;
-use NSX\TrustGuard\Core\IpPrefix;
+use NSX\TrustGuard\Core\AccountFacts;
 use NSX\TrustGuard\Core\Settings;
 use XF\Entity\User;
 
@@ -22,85 +21,78 @@ class AccountHistory
     const IP_HISTORY_ROWS = 200;
     const CHANGE_LOOKBACK_DAYS = 30;
 
-    public function isExempt(User $user, Settings $settings)
+    /**
+     * The user fields AccountFacts needs, as a plain array.
+     */
+    public static function userRow(User $user)
     {
-        if ($user->is_staff) {
-            return true;
-        }
-        $groups = $settings->idList('exemptGroupIds');
-        return $groups && $user->isMemberOf($groups);
-    }
-
-    public function describe(User $user, Settings $settings, $now)
-    {
-        $account = new Account();
-        $account->userId = (int) $user->user_id;
-        $account->registerDate = (int) $user->register_date;
-        $account->messageCount = (int) $user->message_count;
-        $account->previousActivity = $this->previousActivity($user);
-        $account->isExempt = $this->isExempt($user, $settings);
-
-        $trusted = $settings->idList('trustedGroupIds');
-        $account->isTrusted = $trusted && $user->isMemberOf($trusted);
-
-        list($account->passwordChangedAt, $account->emailChangedAt) = $this->credentialChanges($user, $now);
-
-        $historyStart = $now - $settings->int('newNetworkHistoryDays') * 86400;
-        $historyEnd = $account->previousActivity ?: $now - 3600;
-        $account->isNewNetwork = $this->isNewNetwork($account->userId, $historyStart, $historyEnd);
-        $account->countryCode = $this->countryCode($settings);
-
-        return $account;
-    }
-
-    private function previousActivity(User $user)
-    {
-        try {
-            $session = \XF::app()->session();
-            $previous = $session ? (int) $session->get('previousActivity') : 0;
-        } catch (\Exception $e) {
-            $previous = 0;
-        }
-        return $previous ?: (int) $user->last_activity;
+        return [
+            'user_id' => (int) $user->user_id,
+            'register_date' => (int) $user->register_date,
+            'message_count' => (int) $user->message_count,
+            'last_activity' => (int) $user->last_activity,
+            'is_staff' => (bool) $user->is_staff,
+            'user_group_id' => (int) $user->user_group_id,
+            'secondary_group_ids' => array_map('intval', (array) $user->secondary_group_ids),
+        ];
     }
 
     /**
-     * @return int[] [password changed at, email changed at]
+     * @param array $state User state row (for the last containment time).
      */
-    private function credentialChanges(User $user, $now)
+    public function describe(User $user, Settings $settings, array $state, $now)
     {
-        $changes = \XF::db()->fetchPairs(
+        $userRow = self::userRow($user);
+        $sessionPrevious = $this->sessionPreviousActivity();
+        $previous = AccountFacts::previousActivity($sessionPrevious, $userRow['last_activity']);
+        list($from, $to) = AccountFacts::ipWindow($now, $previous, $settings->int('newNetworkHistoryDays'));
+
+        $raw = [
+            'user' => $userRow,
+            'session_previous' => $sessionPrevious,
+            'password_date' => $this->passwordDate($user),
+            'change_log' => $this->changeLog($userRow['user_id'], $now),
+            'ip_history' => $this->ipHistory($userRow['user_id'], $from, $to),
+            'current_ip' => \XF\Util\Ip::convertIpStringToBinary(\XF::app()->request()->getIp()) ?: null,
+            'country' => $this->countryCode($settings),
+            'contained_at' => isset($state['contained_at']) ? (int) $state['contained_at'] : 0,
+        ];
+        return AccountFacts::build($raw, $settings, $now);
+    }
+
+    private function sessionPreviousActivity()
+    {
+        try {
+            $session = \XF::app()->session();
+            return $session ? (int) $session->get('previousActivity') : 0;
+        } catch (\Exception $e) {
+            return 0;
+        }
+    }
+
+    private function passwordDate(User $user)
+    {
+        $profile = $user->Profile;
+        return ($profile && $profile->isValidColumn('password_date')) ? (int) $profile->password_date : 0;
+    }
+
+    private function changeLog($userId, $now)
+    {
+        return \XF::db()->fetchPairs(
             "SELECT field, MAX(edit_date) FROM xf_change_log
              WHERE content_type = 'user' AND content_id = ? AND field IN ('email', 'password') AND edit_date >= ?
              GROUP BY field",
-            [(int) $user->user_id, $now - self::CHANGE_LOOKBACK_DAYS * 86400]
+            [(int) $userId, $now - self::CHANGE_LOOKBACK_DAYS * 86400]
         );
-        $email = isset($changes['email']) ? (int) $changes['email'] : 0;
-        $password = isset($changes['password']) ? (int) $changes['password'] : 0;
-
-        $profile = $user->Profile;
-        if ($profile && $profile->isValidColumn('password_date')) {
-            $passwordDate = (int) $profile->password_date;
-            // The password date of a brand-new account is its registration, not a change.
-            if ($passwordDate > (int) $user->register_date + 3600) {
-                $password = max($password, $passwordDate);
-            }
-        }
-        return [$password, $email];
     }
 
-    private function isNewNetwork($userId, $from, $to)
+    private function ipHistory($userId, $from, $to)
     {
-        $current = \XF\Util\Ip::convertIpStringToBinary(\XF::app()->request()->getIp());
-        if (!$current) {
-            return null;
-        }
-        $history = \XF::db()->fetchAllColumn(
+        return \XF::db()->fetchAllColumn(
             'SELECT ip FROM xf_ip WHERE user_id = ? AND log_date BETWEEN ? AND ? ORDER BY log_date DESC LIMIT '
             . self::IP_HISTORY_ROWS,
             [(int) $userId, (int) $from, (int) $to]
         );
-        return IpPrefix::isNew($current, $history);
     }
 
     private function countryCode(Settings $settings)

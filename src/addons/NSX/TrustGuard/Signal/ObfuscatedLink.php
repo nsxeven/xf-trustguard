@@ -2,10 +2,10 @@
 /**
  * Signal: links disguised to get past filters or fool readers.
  *
- * Defanged links ("hxxp", "[.]", "(dot)"), "user@host" tricks or invisible
- * characters inside a URL, invisible characters inside a URL or more than
- * two anywhere in the text, and [URL] anchor text that shows a different domain from the
- * real target.
+ * Counts defanged links ("hxxp", "[.]", "(dot)"), "user@host" links,
+ * invisible characters (inside a URL, or more than two anywhere in the
+ * text), and [URL] anchor text that shows a different domain from the real
+ * target.
  */
 
 namespace NSX\TrustGuard\Signal;
@@ -43,8 +43,8 @@ class ObfuscatedLink implements SignalInterface
         $hiddenInUrl = false;
         foreach ($context->links as $link) {
             $disguised = $disguised || $link->isObfuscated;
-            $hiddenInUrl = $hiddenInUrl || $link->hasInvisible;
             $mismatch = $mismatch || $link->anchorMismatch;
+            $hiddenInUrl = $hiddenInUrl || $link->hasInvisible;
         }
 
         if ($disguised) {

@@ -17,7 +17,7 @@ class Replier extends XFCP_Replier
     protected function _save()
     {
         $checker = new Checker();
-        $verdict = $checker->check(DraftFactory::reply($this->thread, $this->post));
+        $verdict = $checker->check(DraftFactory::reply($this->thread, $this->post), $this->post->User);
         if ($verdict && $verdict->shouldModerate() && $this->post->message_state === 'visible') {
             $this->post->message_state = 'moderated';
         }

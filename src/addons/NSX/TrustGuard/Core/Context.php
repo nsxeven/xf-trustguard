@@ -2,8 +2,8 @@
 /**
  * Everything a signal may look at for one submitted item.
  *
- * Filled by Service\ContextBuilder on a live forum (one user-state read, one
- * counter query, and a couple of indexed lookups), or by hand in tests.
+ * Filled by Core\Engine from the Draft, the Account facts, the user state
+ * row and the history rows read by HistoryPlanner, or by hand in tests.
  * Signals only read from it. History counts already include the current item.
  */
 
@@ -76,8 +76,8 @@ class Context
     /** @var array normalised URL => distinct accounts that posted it in the window */
     public $urlUsers = [];
 
-    /** @var array domain => distinct threads/conversations it appeared in, in the window */
-    public $domainThreads = [];
+    /** @var array spreadKey() => distinct threads/conversations it appeared in, in the window */
+    public $spreadThreads = [];
 
     /** @var array domain => true when this user linked it before */
     public $knownDomains = [];
@@ -88,11 +88,11 @@ class Context
     /** @var string[] Recent 8-byte SimHashes of this user's posts. */
     public $recentFingerprints = [];
 
-    /** @var int Times this user used the same layout in the window. */
-    public $layoutRepeats = 1;
+    /** @var int Times this user used the same layout in the window (0 = layout not tracked). */
+    public $layoutRepeats = 0;
 
-    /** @var int Distinct users who used the same layout in the window. */
-    public $layoutUsers = 1;
+    /** @var int Distinct users who used the same layout in the window (0 = not tracked). */
+    public $layoutUsers = 0;
 
     /** @var int Distinct people this user started conversations with in the window. */
     public $dmRecipients = 0;
@@ -120,6 +120,25 @@ class Context
             }
         }
         return $out;
+    }
+
+    /**
+     * Account signals only count when the item carries a link or the DM
+     * fan-out count is reached, so a member who just recovered their account
+     * can still write to staff.
+     */
+    public function hasRiskyReach()
+    {
+        return (bool) $this->links || $this->dmRecipients >= $this->settings->int('dmFanoutMinRecipients');
+    }
+
+    /**
+     * Key for the spread counter: the domain for unlisted links, the full
+     * URL for allow-listed hosts (where the domain alone says little).
+     */
+    public function spreadKey(Link $link)
+    {
+        return $this->lists->isAllowed($link) ? 'u:' . $link->url : 'd:' . $link->domain;
     }
 
     public function accountAgeDays()

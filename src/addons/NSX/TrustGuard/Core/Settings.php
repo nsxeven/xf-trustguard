@@ -25,9 +25,10 @@ class Settings
         // General
         'mode' => 'shadow',
         'preset' => 'normal',
+        'heightenedExpiryHours' => 72,
         'logStaff' => 0,
-        'exemptGroupIds' => '',
-        'trustedGroupIds' => '',
+        'exemptGroupIds' => [],
+        'trustedGroupIds' => [],
         'trustedMultiplier' => 0.3,
         'heightenedTrustedMultiplier' => 0.5,
         'ownThreadMultiplier' => 0.2,
@@ -46,6 +47,7 @@ class Settings
         'halfLifeHours' => 24,
         'heightenedHalfLifeHours' => 72,
         'userScoreShare' => 0.5,
+        'crossAccountCap' => 8,
 
         // Actions
         'holdLinksHours' => 24,
@@ -59,6 +61,7 @@ class Settings
         // Retention
         'logRetentionDays' => 90,
         'historyRetentionDays' => 90,
+        'logMinScore' => 10,
 
         // Lists (one entry per line)
         'allowDomains' => "mega.nz\nmega.io\npixeldrain.com\ngofile.io\nmediafire.com\nworkupload.com\nitch.io\npatreon.com\nsubscribestar.adult\nsubscribestar.com\nsteampowered.com\nsteamcommunity.com\ngithub.com\ndiscord.com\ndiscord.gg\ndiscordapp.com\nyoutube.com\nyoutu.be",
@@ -77,6 +80,7 @@ class Settings
         'repeatUrlWindowHours' => 24,
         'sharedUrlPoints' => 12,
         'sharedUrlMinUsers' => 3,
+        'allowRepeatFactor' => 0.5,
 
         // Signal: one domain spread across threads
         'domainSpreadPoints' => 10,
@@ -129,7 +133,7 @@ class Settings
         'lookalikePoints' => 25,
 
         // Signal: deny list and allow list
-        'denyDomainPoints' => 100,
+        'denyDomainPoints' => 40,
         'unlistedDomainPoints' => 4,
         'unlistedDomainCap' => 12,
         'allowCreditPoints' => 5,
@@ -174,7 +178,13 @@ class Settings
     ];
 
     /** Point and cap keys the heightened factor leaves alone. */
-    const FIXED_POINT_KEYS = ['allowCreditPoints', 'allowCreditCap', 'denyDomainPoints'];
+    const FIXED_POINT_KEYS = ['allowCreditPoints', 'allowCreditCap', 'denyDomainPoints', 'crossAccountCap'];
+
+    /** List options read as host names (converted to ASCII, invalid lines skipped). */
+    const DOMAIN_LISTS = ['allowDomains', 'denyDomains', 'shortenerDomains'];
+
+    /** Upper limit on entries read from one list option. */
+    const MAX_LIST_ENTRIES = 2000;
 
     /** Repeat counts lowered by one in heightened mode (never below 2). */
     const COUNT_KEYS = [
@@ -200,6 +210,7 @@ class Settings
         if ($this->values['preset'] === self::PRESET_HEIGHTENED) {
             $this->applyHeightened();
         }
+        $this->orderTiers();
     }
 
     public function isHeightened()
@@ -231,35 +242,73 @@ class Settings
     }
 
     /**
-     * A newline-separated option as a lowercase set (value => true).
+     * A newline-separated option as a lowercase set (value => true). Domain
+     * lists are converted to ASCII so Unicode entries match "xn--" hosts.
      */
     public function lineSet($key)
     {
-        if (!isset($this->listCache[$key])) {
-            $set = [];
-            foreach (preg_split('/[\r\n]+/', strtolower((string) $this->raw($key))) as $line) {
-                $line = trim($line, " \t.");
-                if ($line !== '' && strlen($line) <= 253) {
-                    $set[$line] = true;
+        if (isset($this->listCache[$key])) {
+            return $this->listCache[$key];
+        }
+        $isDomainList = in_array($key, self::DOMAIN_LISTS, true);
+        $set = [];
+        foreach (self::splitLines((string) $this->raw($key)) as $line) {
+            if ($isDomainList) {
+                $line = HostInspector::toAscii($line);
+                if (!HostInspector::isValidHostName($line)) {
+                    continue;
                 }
             }
-            $this->listCache[$key] = $set;
+            $set[$line] = true;
+            if (count($set) >= self::MAX_LIST_ENTRIES) {
+                break;
+            }
         }
-        return $this->listCache[$key];
+        return $this->listCache[$key] = $set;
     }
 
     /**
-     * A comma-separated ID option as a list of positive integers.
+     * Lowercase, trimmed, non-empty lines of a list option, at most 253 bytes each.
+     *
+     * @return string[]
+     */
+    public static function splitLines($text)
+    {
+        $lines = [];
+        foreach (preg_split('/[\r\n]+/', Text::lower($text)) as $line) {
+            $line = trim($line, " \t.");
+            if ($line !== '' && strlen($line) <= HostInspector::MAX_HOST) {
+                $lines[] = $line;
+            }
+        }
+        return $lines;
+    }
+
+    /**
+     * A user group option (array from the group picker, or a comma-separated
+     * string) as a list of positive integers.
      */
     public function idList($key)
     {
+        $raw = $this->raw($key);
+        $parts = is_array($raw) ? $raw : preg_split('/[\s,]+/', (string) $raw);
         $ids = [];
-        foreach (preg_split('/[\s,]+/', (string) $this->raw($key)) as $part) {
+        foreach ($parts as $part) {
+            $part = (string) $part;
             if (ctype_digit($part) && (int) $part > 0) {
                 $ids[] = (int) $part;
             }
         }
         return array_values(array_unique($ids));
+    }
+
+    /**
+     * Containment only runs with a quarantine group set; without one it
+     * could do no more than clear "remember me" logins.
+     */
+    public function containmentReady()
+    {
+        return $this->int('containmentEnabled') && $this->int('quarantineGroupId') > 0;
     }
 
     /**
@@ -281,6 +330,19 @@ class Settings
         return $this->isHeightened()
             ? $this->float('heightenedTrustedMultiplier')
             : $this->float('trustedMultiplier');
+    }
+
+    // Normalisation
+
+    /**
+     * Keep tiers strictly increasing even if an admin saved them out of order.
+     */
+    private function orderTiers()
+    {
+        $this->values['tier1'] = max(1, (int) $this->values['tier1']);
+        for ($i = 2; $i <= 4; $i++) {
+            $this->values['tier' . $i] = max((int) $this->values['tier' . $i], (int) $this->values['tier' . ($i - 1)] + 1);
+        }
     }
 
     // Heightened preset

@@ -6,14 +6,17 @@
  * Row kinds (all keyed by user ID + 8-byte keyed hash):
  *   URL          per user, one normalised URL, repeat count
  *   URL_ALL      user 0, one normalised URL with the users who posted it
- *   DOMAIN       per user, domain history ("has linked this before")
- *   SPREAD       per user, domain with the threads it appeared in
+ *   DOMAIN       per user, unlisted domain history ("has linked this before"), sliding
+ *   SPREAD       per user, unlisted domain or allow-listed URL, with its threads
  *   LAYOUT_USER  per user, layout hash repeat count
  *   LAYOUT_ALL   user 0, layout hash with the users who used it
  *   DM           per user, recipients of new conversations
  *
- * Only non-allow-listed links create rows, which keeps the tables small.
- * Pure logic, used by Engine; storage is Data\CounterStore.
+ * Allow-listed links are counted by full URL so repeats on file hosts are
+ * still seen, but they create no domain-history row. Layouts are tracked
+ * only when they have enough structure to mean something (see
+ * layoutIsDistinctive()). Pure logic, used by Engine; storage is
+ * Data\CounterStore.
  */
 
 namespace NSX\TrustGuard\Core;
@@ -28,8 +31,14 @@ class HistoryPlanner
     const KIND_DM = 6;
     const KIND_URL_ALL = 7;
 
+    /** Kinds keyed by user 0, whose member lists hold hashed user IDs. */
+    const GLOBAL_KINDS = [self::KIND_URL_ALL, self::KIND_LAYOUT_ALL];
+
     /** Texts shorter than this get no SimHash; short replies collide too easily. */
     const FINGERPRINT_MIN_WORDS = 5;
+
+    /** A layout needs this many blocks, one of them a text line of 4+ words. */
+    const LAYOUT_MIN_BLOCKS = 3;
 
     private $settings;
     private $hasher;
@@ -53,24 +62,30 @@ class HistoryPlanner
     {
         $s = $this->settings;
         $userId = $context->userId;
-        $unlisted = $context->unlistedLinks();
+        $userMember = $this->hasher->shortHash('user', $userId);
         $container = $draft->containerId
             ? $this->hasher->shortHash('container', $draft->contentType . ':' . $draft->containerId)
             : random_bytes(4);
+        $urlWindow = $s->int('repeatUrlWindowHours') * 3600;
+        $spreadWindow = $s->int('domainSpreadWindowHours') * 3600;
+        $historyWindow = $s->int('historyRetentionDays') * 86400;
 
-        foreach ($unlisted as $link) {
-            $urlWindow = $s->int('repeatUrlWindowHours') * 3600;
+        foreach ($context->links as $link) {
             $this->add($userId, self::KIND_URL, 'url', $link->url, $urlWindow);
-            $this->add(0, self::KIND_URL_ALL, 'url', $link->url, $urlWindow, [$this->hasher->shortHash('user', $userId)]);
-            $this->add($userId, self::KIND_DOMAIN, 'domain', $link->domain, $s->int('historyRetentionDays') * 86400);
-            $this->add($userId, self::KIND_SPREAD, 'spread', $link->domain, $s->int('domainSpreadWindowHours') * 3600, [$container]);
+            $this->add(0, self::KIND_URL_ALL, 'url', $link->url, $urlWindow, [$userMember]);
+            $this->add($userId, self::KIND_SPREAD, 'spread', $context->spreadKey($link), $spreadWindow, [$container]);
+            if (!$context->lists->isAllowed($link)) {
+                $this->add($userId, self::KIND_DOMAIN, 'domain', $link->domain, $historyWindow, [], true);
+            }
         }
 
-        if ($unlisted) {
+        if ($context->unlistedLinks()) {
             $layout = Fingerprint::layout($context->extract->authoredText, $context->extract->domains());
-            $window = $s->int('structureWindowHours') * 3600;
-            $this->add($userId, self::KIND_LAYOUT_USER, 'layout', $layout, $window);
-            $this->add(0, self::KIND_LAYOUT_ALL, 'layout', $layout, $window, [$this->hasher->shortHash('user', $userId)]);
+            if (self::layoutIsDistinctive($layout)) {
+                $window = $s->int('structureWindowHours') * 3600;
+                $this->add($userId, self::KIND_LAYOUT_USER, 'layout', $layout, $window);
+                $this->add(0, self::KIND_LAYOUT_ALL, 'layout', $layout, $window, [$userMember]);
+            }
         }
 
         if ($draft->contentType === Draft::TYPE_CONVERSATION && $draft->recipientIds) {
@@ -99,7 +114,7 @@ class HistoryPlanner
     {
         foreach ($this->entries as $key => $entry) {
             $old = isset($rows[$key]) ? $rows[$key] : null;
-            $new = CounterWindow::record($old, $this->now, $entry['window'], $entry['members']);
+            $new = CounterWindow::record($old, $this->now, $entry['window'], $entry['members'], $entry['sliding']);
             $this->pending[$key] = $new + [
                 'user_id' => $entry['user_id'],
                 'counter_hash' => $entry['hash'],
@@ -137,9 +152,21 @@ class HistoryPlanner
         return (int) $userId . ':' . $hash;
     }
 
+    /**
+     * Whether a layout string has enough structure to identify a template.
+     * "Same bug here: <link>" (two blocks) does not; a greeting, a sentence
+     * and a link line does.
+     */
+    public static function layoutIsDistinctive($layout)
+    {
+        $blocks = explode(' ', (string) strstr($layout . '|', '|', true));
+        $hasSentence = (bool) array_intersect($blocks, ['T2', 'T3', 'T4']);
+        return count($blocks) >= self::LAYOUT_MIN_BLOCKS && $hasSentence;
+    }
+
     // Internals
 
-    private function add($userId, $kind, $label, $subject, $window, array $members = [])
+    private function add($userId, $kind, $label, $subject, $window, array $members = [], $sliding = false)
     {
         $hash = $this->hasher->hash($label, $subject);
         $key = self::key($userId, $hash);
@@ -153,6 +180,7 @@ class HistoryPlanner
             'subject' => $subject,
             'window' => max(60, (int) $window),
             'members' => $members,
+            'sliding' => $sliding,
         ];
     }
 
@@ -167,10 +195,10 @@ class HistoryPlanner
                 $context->urlUsers[$subject] = CounterWindow::memberCount($new['members']);
                 break;
             case self::KIND_DOMAIN:
-                $context->knownDomains[$subject] = CounterWindow::isLive($old, $this->now, $entry['window']);
+                $context->knownDomains[$subject] = CounterWindow::isLive($old, $this->now, $entry['window'], true);
                 break;
             case self::KIND_SPREAD:
-                $context->domainThreads[$subject] = CounterWindow::memberCount($new['members']);
+                $context->spreadThreads[$subject] = CounterWindow::memberCount($new['members']);
                 break;
             case self::KIND_LAYOUT_USER:
                 $context->layoutRepeats = $new['hits'];

@@ -32,7 +32,7 @@ class AccountAge implements SignalInterface
 
     public function evaluate(Context $context)
     {
-        if (!$context->links) {
+        if (!$context->hasRiskyReach()) {
             return null;
         }
         $s = $context->settings;

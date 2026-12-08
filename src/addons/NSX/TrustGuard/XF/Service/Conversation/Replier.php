@@ -7,32 +7,26 @@
 
 namespace NSX\TrustGuard\XF\Service\Conversation;
 
-use NSX\TrustGuard\Service\Checker;
 use NSX\TrustGuard\Service\DraftFactory;
 
 class Replier extends XFCP_Replier
 {
-    /** @var Checker|null */
-    protected $nsxTgChecker;
-
-    /** @var \NSX\TrustGuard\Core\Verdict|null */
-    protected $nsxTgVerdict;
+    use ConversationCheck;
 
     protected function _validate()
     {
         $errors = parent::_validate();
-        if ($errors || !isset($this->message) || !$this->message instanceof \XF\Entity\ConversationMessage) {
+        if ($errors) {
             return $errors;
         }
 
-        $this->nsxTgChecker = new Checker();
-        $this->nsxTgVerdict = $this->nsxTgChecker->check(
-            DraftFactory::conversationReply($this->conversation->conversation_id, $this->message->message)
-        );
-        if ($this->nsxTgVerdict && $this->nsxTgVerdict->shouldBlock()) {
-            $this->nsxTgChecker->commit($this->nsxTgVerdict, 'conversation_message', 0);
-            $this->nsxTgVerdict = null;
-            $errors[] = \XF::phrase('nsx_tg_message_not_sent');
+        $text = $this->nsxTgMessageText();
+        $draft = ($text !== null && isset($this->conversation))
+            ? DraftFactory::conversationReply($this->conversation->conversation_id, $text)
+            : null;
+        $error = $this->nsxTgCheck($draft, 'conversation_message');
+        if ($error) {
+            $errors[] = $error;
         }
         return $errors;
     }
@@ -40,9 +34,7 @@ class Replier extends XFCP_Replier
     protected function _save()
     {
         $result = parent::_save();
-        if ($this->nsxTgChecker && $this->nsxTgVerdict) {
-            $this->nsxTgChecker->commit($this->nsxTgVerdict, 'conversation_message', $this->message->message_id);
-        }
+        $this->nsxTgCommit('conversation_message', $this->message->message_id);
         return $result;
     }
 }

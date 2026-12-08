@@ -5,7 +5,7 @@
  * fingerprints: up to 20 entries of [4-byte timestamp][8-byte SimHash].
  * countries:    up to 10 entries of a 4-byte hashed country code.
  *
- * Pure logic, used by Service\ContextBuilder.
+ * Pure logic, used by Core\HistoryPlanner and Core\Engine.
  */
 
 namespace NSX\TrustGuard\Core;

@@ -17,11 +17,30 @@ class ScoreResult
     /** @var float Final item score after multipliers, 0..150. */
     public $itemScore = 0.0;
 
-    /** @var bool A hit demands review regardless of score (deny list). */
+    /** @var bool Points from other accounts' history were capped. */
+    public $crossAccountCapped = false;
+
+    /** @var bool A hit demands review regardless of score (oversized post). */
     public $forcesReview = false;
 
-    /** @var string[] Signals that threw; logged by the checker. */
+    /** @var bool A link is on the deny list; set by Engine, not by a signal. */
+    public $denied = false;
+
+    /** @var string[] signal id => error message for signals that threw; logged by the checker. */
     public $errors = [];
+
+    /**
+     * Whether any signal added points (allow-list credit alone does not count).
+     */
+    public function hasPositiveHit()
+    {
+        foreach ($this->hits as $hit) {
+            if ($hit->points > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * Compact form for the event log: signal id => points.

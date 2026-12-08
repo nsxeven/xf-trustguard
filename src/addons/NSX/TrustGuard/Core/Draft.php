@@ -32,8 +32,14 @@ class Draft
     /** @var int Original post date, for edits. */
     public $contentDate = 0;
 
+    /** @var int Poster's user ID, used to check that a quote is someone else's post. */
+    public $authorId = 0;
+
     /** @var int[] Recipient user IDs of a new conversation. */
     public $recipientIds = [];
+
+    /** @var bool Every recipient is a staff member (moderator or administrator). */
+    public $toStaffOnly = false;
 
     public function isEdit()
     {

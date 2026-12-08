@@ -2,7 +2,7 @@
     "legacy_addon_id": "",
     "title": "TrustGuard",
     "description": "Risk scoring for link spam posted from taken-over aged accounts. Starts in shadow mode (log only).",
-    "version_id": 1000010,
+    "version_id": 10070,
     "version_string": "0.1.0",
     "dev": "NSX Studios",
     "dev_url": "",

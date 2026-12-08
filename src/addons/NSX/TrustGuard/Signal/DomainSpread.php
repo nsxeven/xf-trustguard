@@ -5,7 +5,8 @@
  * Fires when a non-allow-listed domain from this item has appeared in at
  * least "domainSpreadMinThreads" different threads/conversations from this
  * user inside the window. Catches "one reply per hot thread" campaigns even
- * when each URL is made unique with junk parameters.
+ * when each URL is made unique with junk parameters. For allow-listed hosts
+ * the same full URL is counted instead, at "allowRepeatFactor" of the points.
  */
 
 namespace NSX\TrustGuard\Signal;
@@ -34,18 +35,23 @@ class DomainSpread implements SignalInterface
     public function evaluate(Context $context)
     {
         $s = $context->settings;
+        $points = 0.0;
         $widest = 0;
-        foreach ($context->unlistedLinks() as $link) {
-            if (isset($context->domainThreads[$link->domain])) {
-                $widest = max($widest, $context->domainThreads[$link->domain]);
+        foreach ($context->links as $link) {
+            $key = $context->spreadKey($link);
+            $threads = isset($context->spreadThreads[$key]) ? $context->spreadThreads[$key] : 0;
+            if ($threads < $s->int('domainSpreadMinThreads')) {
+                continue;
             }
+            $factor = $context->lists->isAllowed($link) ? $s->float('allowRepeatFactor') : 1.0;
+            if ($s->float('domainSpreadPoints') * $factor > $points) {
+                $points = $s->float('domainSpreadPoints') * $factor;
+            }
+            $widest = max($widest, $threads);
         }
-        if ($widest < $s->int('domainSpreadMinThreads') || $s->float('domainSpreadPoints') <= 0) {
+        if ($points <= 0) {
             return null;
         }
-        return new Hit(
-            $s->float('domainSpreadPoints'),
-            sprintf('Domain used in %d threads within %dh', $widest, $s->int('domainSpreadWindowHours'))
-        );
+        return new Hit($points, sprintf('Domain used in %d threads within %dh', $widest, $s->int('domainSpreadWindowHours')));
     }
 }

@@ -7,7 +7,7 @@
  *   Tier 2  also hold this user's link posts for review for a while
  *   Tier 3  also email a staff alert
  *   Tier 4  also log the user out everywhere and add the quarantine group
- *           (only when containment is switched on)
+ *           (only when containment is on and a quarantine group is set)
  *
  * There is no ban step. In shadow mode actions are worked out and logged but
  * never applied. Used by Service\Checker.
@@ -61,7 +61,7 @@ class ActionLadder
         if ($tier >= 3) {
             $actions[] = self::ALERT;
         }
-        if ($tier >= 4 && $this->settings->int('containmentEnabled')) {
+        if ($tier >= 4 && $this->settings->containmentReady()) {
             $actions[] = self::CONTAIN;
         }
         return $actions;

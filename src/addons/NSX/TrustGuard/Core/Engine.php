@@ -2,12 +2,15 @@
 /**
  * Runs one check from submitted item to verdict, with no XenForo calls.
  *
- *   prepare(): extract links (edits: only links the edit added) and bail out
- *              if there is nothing to score
+ *   prepare(): extract links, settle quoted links (see resolveQuotes), check
+ *              the deny list, and bail out if there is nothing to score
  *   run():     read history through the $fetchCounters callback (one query
  *              on a live forum), score the signals, update the decaying user
  *              score, map it to a tier and actions, and attach the writes to
  *              perform after save
+ *
+ * The deny list and an active link hold are applied here, outside the
+ * signals, so a signal that throws cannot switch them off.
  *
  * Service\Checker wraps this with XenForo lookups and storage; the tests
  * drive it directly with in-memory history.
@@ -25,6 +28,7 @@ class Engine
         'hold_links_until' => 0,
         'last_alert_date' => 0,
         'dampen_until' => 0,
+        'contained_at' => 0,
         'fingerprints' => '',
         'countries' => '',
         'link_items' => 0,
@@ -44,25 +48,35 @@ class Engine
     {
         $this->settings = $settings;
         $this->hasher = $hasher;
-        $this->extractor = new LinkExtractor($ownDomains);
+        $this->extractor = new LinkExtractor($ownDomains, array_keys($settings->lineSet('suspiciousTlds')));
         $this->scorer = new Scorer($signals === null ? Registry::all() : $signals);
     }
 
     /**
      * Extract links and decide whether the item needs scoring at all.
-     * Cheap: no history and no database work.
+     * Cheap: no history and at most one lookup of quoted posts.
      *
+     * @param callable|null $quoteLookup function(int[] $postIds): array of
+     *                                   post ID => ['user_id' => int, 'message' => string]
      * @return Prepared|null Null when the item carries nothing to score.
      */
-    public function prepare(Draft $draft)
+    public function prepare(Draft $draft, ?callable $quoteLookup = null)
     {
         $extract = $this->extractor->extract($draft->message);
+        $quotedKept = $this->resolveQuotes($extract, $draft, $quoteLookup);
         $links = $this->linksToScore($draft, $extract);
 
-        if (!$links && $draft->contentType !== Draft::TYPE_CONVERSATION) {
+        $lists = new DomainLists($this->settings);
+        $denied = false;
+        foreach (array_merge($links, $quotedKept) as $link) {
+            $denied = $denied || $lists->isDenied($link);
+        }
+
+        $nothingToScore = !$links && !$denied && !$extract->linksBeyondScan;
+        if ($nothingToScore && $draft->contentType !== Draft::TYPE_CONVERSATION) {
             return null;
         }
-        return new Prepared($draft, $extract, $links);
+        return new Prepared($draft, $extract, $links, $denied);
     }
 
     /**
@@ -82,10 +96,73 @@ class Engine
         $newState = $this->trackCountry($context, $account, $newState);
 
         $result = $this->scorer->score($context);
-        return $this->decide($context, $account, $result, $state, $newState, $planner->pendingRows(), $now);
+        $result->denied = $prepared->denied;
+        return $this->decide($context, $draft, $account, $result, $state, $newState, $planner->pendingRows(), $now);
+    }
+
+    /**
+     * Verdict for an item whose full check failed: deny-list hits and active
+     * link holds still go to review in enforce mode.
+     *
+     * @param bool $holdActive Whether the user's link hold is running (if known).
+     * @return Verdict|null
+     */
+    public function failSafeVerdict(Prepared $prepared, $holdActive, $isExempt)
+    {
+        if ($isExempt || $this->settings->mode() !== Settings::MODE_ENFORCE) {
+            return null;
+        }
+        if (!$prepared->denied && !($holdActive && $prepared->links)) {
+            return null;
+        }
+        $verdict = new Verdict();
+        $verdict->tier = 1;
+        $verdict->actions = [ActionLadder::MODERATE];
+        $verdict->enforced = true;
+        $verdict->failSafe = true;
+        $verdict->reason = $prepared->denied ? 'deny_list' : 'link_hold';
+        return $verdict;
     }
 
     // Steps
+
+    /**
+     * Links in quotes of other members' posts are only set aside when the
+     * quote checks out: the post exists, was written by someone else, and
+     * contains the link's host. Anything else counts as written by the
+     * poster, so wrapping a link in [QUOTE] does not hide it.
+     *
+     * @return Link[] Links from genuine quotes (still checked against the deny list).
+     */
+    private function resolveQuotes(ExtractResult $extract, Draft $draft, ?callable $quoteLookup)
+    {
+        if (!$extract->quotedLinks) {
+            return [];
+        }
+        $posts = $quoteLookup ? $quoteLookup(array_keys($extract->quotedLinks)) : [];
+        $kept = [];
+        foreach ($extract->quotedLinks as $postId => $links) {
+            $post = isset($posts[$postId]) ? $posts[$postId] : null;
+            $genuine = $post && (int) $post['user_id'] !== (int) $draft->authorId;
+            foreach ($links as $key => $link) {
+                if ($genuine && self::postMentions((string) $post['message'], $link)) {
+                    $kept[] = $link;
+                } else {
+                    $extract->adoptQuotedLinks([$key => $link]);
+                }
+            }
+        }
+        return $kept;
+    }
+
+    private static function postMentions($message, Link $link)
+    {
+        $message = Text::lower($message);
+        $unicodeHost = implode('.', array_map([HostInspector::class, 'labelToUnicode'], explode('.', $link->host)));
+        return stripos($message, $link->host) !== false
+            || stripos($message, $link->domain) !== false
+            || ($unicodeHost !== $link->host && strpos($message, $unicodeHost) !== false);
+    }
 
     /**
      * @return Link[]
@@ -95,7 +172,11 @@ class Engine
         if (!$draft->isEdit()) {
             return array_values($extract->links);
         }
-        $before = $this->extractor->extract($draft->previousMessage)->links;
+        $previous = $this->extractor->extract($draft->previousMessage);
+        $before = $previous->links;
+        foreach ($previous->quotedLinks as $links) {
+            $before += $links;
+        }
         return array_values(array_diff_key($extract->links, $before));
     }
 
@@ -137,7 +218,7 @@ class Engine
         return $state;
     }
 
-    private function decide(Context $context, Account $account, ScoreResult $result, array $oldState, array $state, array $rows, $now)
+    private function decide(Context $context, Draft $draft, Account $account, ScoreResult $result, array $oldState, array $state, array $rows, $now)
     {
         $s = $this->settings;
         $ladder = new ActionLadder($s);
@@ -145,10 +226,15 @@ class Engine
         $userScore = UserScore::add($oldState['score'], $oldState['score_date'], $now, $result->itemScore, $s);
         $decision = UserScore::decisionScore($result->itemScore, $userScore);
         $holdActive = $context->links && $oldState['hold_links_until'] > $now;
+        $forceReview = $result->forcesReview || $result->denied || $holdActive;
 
         $verdict = new Verdict();
-        $verdict->tier = $ladder->tierFor($decision, $result->forcesReview || $holdActive);
+        $verdict->tier = $ladder->tierFor($decision, $forceReview);
         $verdict->actions = $ladder->actionsFor($verdict->tier);
+        if ($draft->isConversation() && $draft->toStaffOnly && !$context->links) {
+            // A member writing to staff without links is never refused.
+            $verdict->actions = [];
+        }
         $verdict->enforced = $ladder->isEnforcing() && !$account->isExempt;
         $verdict->itemScore = $result->itemScore;
         $verdict->userScore = $userScore;

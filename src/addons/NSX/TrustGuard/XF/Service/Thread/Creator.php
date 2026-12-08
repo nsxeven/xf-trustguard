@@ -17,7 +17,7 @@ class Creator extends XFCP_Creator
     protected function _save()
     {
         $checker = new Checker();
-        $verdict = $checker->check(DraftFactory::newThread($this->thread, $this->post));
+        $verdict = $checker->check(DraftFactory::newThread($this->thread, $this->post), $this->thread->User);
         if ($verdict && $verdict->shouldModerate() && $this->thread->discussion_state === 'visible') {
             $this->thread->discussion_state = 'moderated';
         }

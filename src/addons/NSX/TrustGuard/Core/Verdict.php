@@ -30,6 +30,26 @@ class Verdict
     /** @var array|null Data Checker::commit() writes after the content is saved. */
     public $pending;
 
+    /** @var bool Built by Engine::failSafeVerdict() after the full check failed. */
+    public $failSafe = false;
+
+    /** @var string Why a fail-safe verdict was made: 'deny_list' or 'link_hold'. */
+    public $reason = '';
+
+    /**
+     * Whether the item deserves a review-log row: it reached tier 1, a
+     * signal failed, or a signal added points and the item scored at least
+     * $minScore. Posts whose only hit is allow-list credit are not logged.
+     */
+    public function isWorthLogging($minScore)
+    {
+        if ($this->tier >= 1 || !$this->result) {
+            return $this->tier >= 1;
+        }
+        return (bool) $this->result->errors
+            || ($this->result->hasPositiveHit() && $this->itemScore >= $minScore);
+    }
+
     public function shouldModerate()
     {
         return $this->enforced && in_array(ActionLadder::MODERATE, $this->actions, true);

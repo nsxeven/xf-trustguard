@@ -49,14 +49,20 @@ class DraftFactory
     }
 
     /**
-     * @param int[] $recipientIds
+     * @param \XF\Entity\User[] $recipients
      */
-    public static function newConversation($message, array $recipientIds)
+    public static function newConversation($message, array $recipients)
     {
         $draft = new Draft();
         $draft->contentType = Draft::TYPE_CONVERSATION;
         $draft->message = (string) $message;
-        $draft->recipientIds = array_values(array_unique(array_map('intval', $recipientIds)));
+        $staffOnly = (bool) $recipients;
+        foreach ($recipients as $recipient) {
+            $draft->recipientIds[] = (int) $recipient->user_id;
+            $staffOnly = $staffOnly && $recipient->is_staff;
+        }
+        $draft->recipientIds = array_values(array_unique($draft->recipientIds));
+        $draft->toStaffOnly = $staffOnly;
         return $draft;
     }
 

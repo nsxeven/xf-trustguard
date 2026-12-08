@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <option_groups>
-  <group group_id="nsxTrustGuard" icon="fa-shield-alt" display_order="2000" advanced="0" debug_only="0"/>
+  <group group_id="nsxTgStatus" icon="fa-shield-alt" display_order="2010" advanced="0" debug_only="0"/>
+  <group group_id="nsxTgThresholds" icon="fa-shield-alt" display_order="2020" advanced="0" debug_only="0"/>
+  <group group_id="nsxTgLinks" icon="fa-shield-alt" display_order="2030" advanced="0" debug_only="0"/>
+  <group group_id="nsxTgRepeats" icon="fa-shield-alt" display_order="2040" advanced="0" debug_only="0"/>
+  <group group_id="nsxTgAccount" icon="fa-shield-alt" display_order="2050" advanced="0" debug_only="0"/>
+  <group group_id="nsxTgDm" icon="fa-shield-alt" display_order="2060" advanced="0" debug_only="0"/>
+  <group group_id="nsxTgTrust" icon="fa-shield-alt" display_order="2070" advanced="0" debug_only="0"/>
+  <group group_id="nsxTgLists" icon="fa-shield-alt" display_order="2080" advanced="0" debug_only="0"/>
+  <group group_id="nsxTgPrivacy" icon="fa-shield-alt" display_order="2090" advanced="0" debug_only="0"/>
+  <group group_id="nsxTgAdvanced" icon="fa-shield-alt" display_order="2100" advanced="0" debug_only="0"/>
 </option_groups>

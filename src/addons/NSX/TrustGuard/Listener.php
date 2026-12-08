@@ -3,14 +3,13 @@
  * Code event listeners (registered in _data/code_event_listeners.xml).
  *
  * userPostDelete: when a user account is deleted, remove everything
- * TrustGuard holds about it (state, history counters, review log rows).
+ * TrustGuard holds about it, including the hashed user ID inside shared
+ * counters. Failed cleanups are retried by the hourly cron.
  */
 
 namespace NSX\TrustGuard;
 
-use NSX\TrustGuard\Data\CounterStore;
-use NSX\TrustGuard\Data\EventLog;
-use NSX\TrustGuard\Data\UserStateStore;
+use NSX\TrustGuard\Data\UserEraser;
 
 class Listener
 {
@@ -20,15 +19,8 @@ class Listener
     public static function userPostDelete(\XF\Mvc\Entity\Entity $entity)
     {
         $userId = (int) $entity->getEntityId();
-        if (!$userId) {
-            return;
-        }
-        try {
-            (new UserStateStore())->deleteUser($userId);
-            (new CounterStore())->deleteUser($userId);
-            (new EventLog())->deleteUser($userId);
-        } catch (\Throwable $e) {
-            \XF::logException($e, false, 'TrustGuard user cleanup failed: ');
+        if ($userId) {
+            (new UserEraser())->erase($userId);
         }
     }
 }

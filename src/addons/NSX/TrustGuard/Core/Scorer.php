@@ -2,16 +2,18 @@
 /**
  * Adds up the signals for one item.
  *
- * Called by Service\Checker after the context is built. Formula:
+ * Called by Core\Engine after the context is built. Formula:
  *
  *   content   = max(0, sum of content hits)       allow credit stops at zero
  *   behaviour = sum of behaviour hits             x own-thread multiplier on replies in own threads
+ *               (points that come only from other accounts' history are
+ *               capped at "crossAccountCap" unless account hits fired)
  *   item      = (content + behaviour) x forum multiplier x trusted multiplier
  *             + account hits                      never reduced for trusted groups
  *   item      = item x dampener (after a staff clear), clamped to 0..150
  *
- * A signal that throws is skipped and reported in ScoreResult::$errors, so one
- * broken signal never blocks posting.
+ * A signal that throws is skipped and reported in ScoreResult::$errors (the
+ * checker logs them), so one broken signal never blocks posting.
  */
 
 namespace NSX\TrustGuard\Core;
@@ -39,12 +41,13 @@ class Scorer
             SignalInterface::GROUP_BEHAVIOUR => 0.0,
             SignalInterface::GROUP_ACCOUNT => 0.0,
         ];
+        $crossAccount = 0.0;
 
         foreach ($this->signals as $signal) {
             try {
                 $hit = $signal->evaluate($context);
             } catch (\Throwable $e) {
-                $result->errors[] = $signal->id() . ': ' . $e->getMessage();
+                $result->errors[$signal->id()] = $e->getMessage();
                 continue;
             }
             if (!$hit) {
@@ -52,12 +55,19 @@ class Scorer
             }
             $result->hits[$signal->id()] = $hit;
             $sums[$signal->group()] += $hit->points;
+            $crossAccount += $hit->crossAccountPoints;
             $result->forcesReview = $result->forcesReview || $hit->forcesReview;
+        }
+
+        $result->accountPoints = $sums[SignalInterface::GROUP_ACCOUNT];
+        $cap = $context->settings->float('crossAccountCap');
+        if ($result->accountPoints <= 0 && $crossAccount > $cap) {
+            $sums[SignalInterface::GROUP_BEHAVIOUR] -= $crossAccount - $cap;
+            $result->crossAccountCapped = true;
         }
 
         $result->contentPoints = max(0.0, $sums[SignalInterface::GROUP_CONTENT]);
         $result->behaviourPoints = $sums[SignalInterface::GROUP_BEHAVIOUR];
-        $result->accountPoints = $sums[SignalInterface::GROUP_ACCOUNT];
         $result->itemScore = $this->combine($context, $result);
 
         return $result;
