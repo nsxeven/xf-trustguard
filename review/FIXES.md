@@ -134,3 +134,56 @@ Source: `review/AUDIT_REPORT.md` (TG-AUD-01 to TG-AUD-09, audited at `4095952`),
 - Shadow mode (the default) logs only; no reports are filed.
 - Tests: `tests/FlagLadderTest.php`.
 
+
+## Round 3: simpler settings, audit re-check and benchmark on the published code
+
+Sources: the maintainer's settings simplification (links-only scope, 0-100 score, one threat level, check strengths), the auditor's re-check of TG-AUD-01 to 09 at `381fda7` with three new findings (TG-AUD-10 to 12, appended to `review/AUDIT_REPORT.md`), and the benchmark re-run on the final code (`docs/benchmark/BENCHMARK.md`).
+
+Tests after this round (native PHP): `Tests: 142, passed: 142, failed: 0, assertions: 918` on PHP 7.4.33 and 8.3.37; same result under php-wasm 8.4.28.
+
+### Audit findings, all rounds
+
+| ID | Status | What changed (file) | Commit | Test / check |
+|---|---|---|---|---|
+| TG-AUD-01 | Fixed; re-check: resolved | See round 2. The state merge now runs inside the checker's single transaction (TG-AUD-10). | `46f02fc`, `e1e5440`, `d9a44a0` | `testAud01*`; VERIFY 67 |
+| TG-AUD-02 | Fixed as revised by the owner; re-check: accepted risk | Fail-open by design, failures counted and shown as warnings. | `13a5ab9`, `1b24f6e` | `testAud02*` |
+| TG-AUD-03 | Fixed; re-check: resolved | Exact-host list matching, `*.` for subdomains. | `bcb871f` | `testAud03*` |
+| TG-AUD-04 | Fixed; re-check: resolved | Allow list is a credit only. | `bcb871f` | `testAud04*` |
+| TG-AUD-05 | Fixed (needs a live check); re-check: resolved in source | Explicit `assertValidCsrfToken()`. | `1b24f6e` | VERIFY 46 |
+| TG-AUD-06 | Fixed; re-check: resolved | Deletion queued, cleaned by the cron in a bounded run. | `402463e` | VERIFY 50 |
+| TG-AUD-07 | Fixed; re-check: resolved | 8-byte member IDs. | `7dda91b` | `testAud07*` |
+| TG-AUD-08 | Fixed; re-check: resolved | Country header off by default with a warning. | `e1e5440` | `_data/phrases.xml` |
+| TG-AUD-09 | Fixed; re-check: resolved | Keyset paging, capped count, retention capped at 365 days. | `1b24f6e` | `testAud09*` |
+| TG-AUD-10 | Fixed | `Service\Checker::commit()` is the only transaction owner, through `Data\WriteTransaction::run()` (one begin, one commit, rollback on any error). `UserStateStore::applyDelta()` refuses to run outside it and never begins or commits; a nested `run()` is refused. | `d9a44a0` | `tests/AuditRemediationTest.php::testAud10*` (in-memory adapter); VERIFY 67 |
+| TG-AUD-11 | Fixed | The hourly report budget is reserved before the report is created: `INSERT IGNORE` of the hour's row, then `UPDATE ... SET hits = hits + 1 WHERE ... AND hits < ?`; a failed report gives its slot back. The review page counts from the same row (`Data/Stats.php`, `Service/ReportFiler.php`). | `48cd719` | `testAud11*`; VERIFY 63 |
+| TG-AUD-12 | Fixed | The reporter account must exist, be valid, not banned and allowed to report, checked when the option is saved, on the review and option pages, and before each report (`Data/ReporterAccount.php`, `Core/OptionRules.php::reporterAccount`, `Option/Validator.php`, `Service/ReportFiler.php`). A report that cannot be filed leaves the item logged with a reason and shows a warning. Option explain text updated. | `62bab79`, `9dc9e22` | `testAud12*`; VERIFY 62 |
+
+| Status | Count |
+|---|---|
+| Fixed | 10 (TG-AUD-01, 03, 04, 06 to 12) |
+| Fixed, needs a live check | 1 (TG-AUD-05) |
+| Fixed as revised by the owner (accepted risk) | 1 (TG-AUD-02) |
+| Deferred / disputed | 0 |
+| Total | 12 |
+
+TG-AUD-10 to 12 were found in the re-check at `381fda7` and fixed after it. Their XenForo-facing parts are VERIFY items 62, 63 and 67.
+
+### Settings and scoring (owner decisions)
+
+| Change | What it does (file) | Commit | Test |
+|---|---|---|---|
+| Check scope | "Links only" (default) skips posts, edits and conversations without an external link before any database work; "All posts and DMs" checks text-only items too (near-duplicate text, layout, DM fan-out). Deny-list hits and links past the scan limit are never skipped (`Core/Engine.php::prepare`, `Core/Settings.php::scope`). | `86e0416` | `tests/ScopeTest.php` |
+| 0-100 score | Points x 1.6, rounded, capped at 100. Levels at Normal: OK 0-39, Watch 40-69 (logged), Report 70-89 (one report), Very high 90+ (report says "high confidence") (`Core/Scale.php`). | `86e0416` | `ScorerTest::testScaleMapsPointsToZeroToHundred`, `testLinesStayOrderedAndInRange` |
+| Threat level | One Low / Normal / High option moves the lines (Low 50/85/95, High 30/55/80) and replaces the Heightened preset; High returns to Normal after 72 hours (`Core/Scale.php`, `Core/PresetClock.php`). Points never change. | `86e0416` | `testLevelsForEachThreatLevel`, `testHighThreatOnlyMovesTheLines` |
+| Check strengths | Each check is Off / Low / Medium / High (0, 0.5, 1, 1.5 times its points) in three list options; point values moved to Advanced (`Core/Settings.php::STRENGTHS`, `Option/CheckStrengths.php`). | `86e0416` | `testCheckStrengthScalesOrSkipsASignal` |
+| Report-queue flags | Report (70+) files one report into XenForo's report queue as the reporter account; Shadow files none; optional actions start at Report or Very high and are off. Review page warns when no reporter account is set, when it cannot report, and when the hourly budget is used up. | `e1e5440`, `d4315c1`, `48cd719`, `62bab79` | `tests/FlagLadderTest.php`, `testAud11*`, `testAud12*` |
+
+### Performance fixes, measured
+
+Measured on MariaDB 11.4 with 1M-row tables at the final code; details in `docs/benchmark/BENCHMARK.md`.
+
+| Fix | Before | After | Commit |
+|---|---|---|---|
+| Prune short counters with `kind IN (1,3,4,5,6,7)` instead of `kind <> 2`; each prune job has its own time budget, user state first | Hourly run with nothing to delete: 1.4 to 2.1 s, 1,656,537 index records locked, concurrent counter writes hit the lock timeout | 0.08 to 3 ms, 8 records locked, nothing blocked | `1a0e4b4` |
+| One transaction for the writes of a check (one commit, one log flush) | 3 commits per link post; whole check 6.6 ms median on MariaDB | 1 commit; whole check 3.3 ms median | `91d068d`, `d9a44a0` |
+| Links-only scope; link-free DMs under "All posts and DMs" only touch the fan-out counter | Every new conversation ran the full check (5 reads, 2.23 writes per conversation) | Links only: link-free conversations cost no queries (1.45 reads, 1.57 write statements, 0.29 commits per conversation in the corpus); All posts and DMs: 1 read, 1 write (about 2 ms) | `86e0416`, `1268913` |
