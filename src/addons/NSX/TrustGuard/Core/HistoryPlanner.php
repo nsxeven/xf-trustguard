@@ -34,6 +34,12 @@ class HistoryPlanner
     /** Kinds keyed by user 0, whose member lists hold hashed user IDs. */
     const GLOBAL_KINDS = [self::KIND_URL_ALL, self::KIND_LAYOUT_ALL];
 
+    /** Kinds whose windows are hours long; pruned after a few days. Every kind except KIND_DOMAIN. */
+    const SHORT_KINDS = [
+        self::KIND_URL, self::KIND_SPREAD, self::KIND_LAYOUT_USER,
+        self::KIND_LAYOUT_ALL, self::KIND_DM, self::KIND_URL_ALL,
+    ];
+
     /** Texts shorter than this get no SimHash; short replies collide too easily. */
     const FINGERPRINT_MIN_WORDS = 5;
 
