@@ -2,17 +2,22 @@
 /**
  * ACP page "TrustGuard review" (admin.php?trustguard/).
  *
- * Lists scored items newest first: time, member, where it was posted, score,
- * tier, the strongest signals, what was done, and buttons. Filters by tier,
- * by period and by review state. Staff can "clear" a user (POST with
- * XenForo's CSRF token). Needs the admin permission "nsxTrustGuard". Row
- * formatting is in Admin\ReviewRow so it can be tested without XenForo.
+ * Top: warnings for the last 24 hours (errors, report limit), the share of
+ * scored link posts at each tier for 24 hours and 7 days, and a tuning
+ * hint. Below: scored items newest first, with filters by tier, period and
+ * review state, paged by event ID (keyset) so deep pages stay cheap. Staff
+ * can "clear" a user (POST with an explicit CSRF token check). Needs the
+ * admin permission "nsxTrustGuard". Formatting is in Admin\ReviewRow and
+ * Admin\Dashboard so it can be tested without XenForo.
  */
 
 namespace NSX\TrustGuard\Admin\Controller;
 
+use NSX\TrustGuard\Admin\Dashboard;
 use NSX\TrustGuard\Admin\ReviewRow;
 use NSX\TrustGuard\Data\EventLog;
+use NSX\TrustGuard\Data\SettingsLoader;
+use NSX\TrustGuard\Data\Stats;
 use NSX\TrustGuard\Service\ReviewActions;
 use NSX\TrustGuard\Signal\Registry;
 use XF\Admin\Controller\AbstractController;
@@ -30,19 +35,22 @@ class Review extends AbstractController
 
     public function actionIndex()
     {
-        $page = $this->filterPage();
         $input = $this->filter([
             'min_tier' => 'str',
             'period' => 'str',
             'show_cleared' => 'bool',
+            'before' => 'uint',
+            'after' => 'uint',
         ]);
         $minTier = $input['min_tier'] === '' ? self::DEFAULT_MIN_TIER : min(4, max(0, (int) $input['min_tier']));
         $period = isset(ReviewRow::PERIODS[$input['period']]) ? $input['period'] : 'week';
         $since = ReviewRow::periodStart($period, \XF::$time);
 
-        list($rows, $total) = (new EventLog())->listing($minTier, !$input['show_cleared'], $since, $page, self::PER_PAGE);
-        $this->assertValidPage($page, self::PER_PAGE, $total, 'trustguard');
+        $log = new EventLog();
+        $page = $log->listing($minTier, !$input['show_cleared'], $since, $input['before'], $input['after'], self::PER_PAGE);
+        $total = $log->countCapped($minTier, !$input['show_cleared'], $since);
 
+        $rows = $page['rows'];
         $userIds = array_unique(array_map('intval', array_column($rows, 'user_id')));
         $users = $userIds ? $this->em()->findByIds('XF:User', $userIds) : [];
         $labels = Registry::labels();
@@ -55,20 +63,23 @@ class Review extends AbstractController
             $events[] = $event;
         }
 
+        $filters = ['min_tier' => $minTier, 'period' => $period, 'show_cleared' => $input['show_cleared'] ? 1 : 0];
         return $this->view('NSX\TrustGuard:Review\Listing', 'nsx_tg_review_list', [
             'events' => $events,
-            'page' => $page,
-            'perPage' => self::PER_PAGE,
             'total' => $total,
-            'filters' => ['min_tier' => $minTier, 'period' => $period, 'show_cleared' => $input['show_cleared'] ? 1 : 0],
+            'totalCapped' => $total >= EventLog::COUNT_CAP,
+            'olderId' => $page['older_id'],
+            'newerId' => $page['newer_id'],
+            'filters' => $filters,
             'periods' => array_keys(ReviewRow::PERIODS),
             'tiers' => [1, 2, 3, 4],
-        ]);
+        ] + $this->dashboard());
     }
 
     public function actionClear()
     {
         $this->assertPostOnly();
+        $this->assertValidCsrfToken($this->filter('_xfToken', 'str'));
 
         $event = (new EventLog())->find($this->filter('event_id', 'uint'));
         if (!$event) {
@@ -77,6 +88,29 @@ class Review extends AbstractController
         (new ReviewActions())->clear($event, \XF::visitor()->user_id);
 
         return $this->redirect($this->buildLink('trustguard'), \XF::phrase('nsx_tg_user_cleared'));
+    }
+
+    /**
+     * Tier shares for 24 hours and 7 days, warnings and the tuning hint.
+     */
+    private function dashboard()
+    {
+        $settings = SettingsLoader::load();
+        $reportTier = $settings->int('reportFromTier');
+        $stats = new Stats();
+        $day = Dashboard::rates($stats->totals(\XF::$time - 86400), $reportTier);
+        $week = Dashboard::rates($stats->totals(\XF::$time - 7 * 86400), $reportTier);
+
+        return [
+            'rateDay' => $day,
+            'rateWeek' => $week,
+            'rateRows' => Dashboard::table($day, $week),
+            'warnings' => Dashboard::warnings($day, $settings->int('reportsPerHour')),
+            'hint' => Dashboard::hint($week, $reportTier),
+            'mode' => $settings->mode(),
+            'reportsPerHour' => $settings->int('reportsPerHour'),
+            'reportedToday' => $day['reported'],
+        ];
     }
 
     private function contentUrl($contentType, $contentId)

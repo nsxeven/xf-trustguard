@@ -11,7 +11,53 @@
 .nsxTgTier { display: inline-block; min-width: 18px; padding: 1px 6px; border-radius: 3px; font-weight: bold; text-align: center; color: #fff; background: #8a9aa9; }
 .nsxTgTier--1 { background: #c9a227; } .nsxTgTier--2 { background: #d9822b; } .nsxTgTier--3 { background: #c8452c; } .nsxTgTier--4 { background: #8e1b1b; }
 .nsxTgScore { font-size: 15px; font-weight: bold; }
+.nsxTgRates { width: 100%; border-collapse: collapse; }
+.nsxTgRates th, .nsxTgRates td { padding: 4px 8px; text-align: right; border-bottom: 1px solid #e3e8ee; }
+.nsxTgRates th:first-child, .nsxTgRates td:first-child { text-align: left; }
+.nsxTgRates-pct { color: #6b7a89; font-size: 11px; margin-left: 4px; }
+.nsxTgHint { margin-top: 8px; color: #46525e; }
 </xf:css>
+
+<xf:foreach loop="$warnings" value="$warning">
+	<div class="blockMessage blockMessage--warning blockMessage--iconic">{$warning}</div>
+</xf:foreach>
+<xf:if is="$mode == 'shadow'">
+	<div class="blockMessage blockMessage--important blockMessage--iconic">{{ phrase('nsx_tg_shadow_notice') }}</div>
+</xf:if>
+
+<div class="block">
+	<div class="block-container">
+		<h2 class="block-header">{{ phrase('nsx_tg_rates_title') }}</h2>
+		<div class="block-body block-row">
+			<table class="nsxTgRates">
+				<tr>
+					<th>&nbsp;</th>
+					<th>{{ phrase('nsx_tg_rates_last_day') }}</th>
+					<th>{{ phrase('nsx_tg_rates_last_week') }}</th>
+				</tr>
+				<tr>
+					<td>{{ phrase('nsx_tg_rates_scored') }}</td>
+					<td>{$rateDay.scored|number}</td>
+					<td>{$rateWeek.scored|number}</td>
+				</tr>
+				<xf:foreach loop="$rateRows" value="$row">
+					<tr>
+						<td><xf:if is="$row.tier == 0">{{ phrase('nsx_tg_rates_below') }}<xf:else /><span class="nsxTgTier nsxTgTier--{$row.tier}">{$row.tier}</span></xf:if></td>
+						<td>{$row.day_count|number}<span class="nsxTgRates-pct">{$row.day_percent}%</span></td>
+						<td>{$row.week_count|number}<span class="nsxTgRates-pct">{$row.week_percent}%</span></td>
+					</tr>
+				</xf:foreach>
+				<tr>
+					<td>{{ phrase('nsx_tg_rates_reports') }}</td>
+					<td>{$rateDay.reported|number}</td>
+					<td>{$rateWeek.reported|number}</td>
+				</tr>
+			</table>
+			<div class="nsxTgHint"><b>{{ phrase('nsx_tg_tuning_hint') }}:</b> {$hint}</div>
+			<div class="nsxTgHint">{{ phrase('nsx_tg_report_budget_x_y', {'count': $reportedToday, 'limit': $reportsPerHour}) }}</div>
+		</div>
+	</div>
+</div>
 
 <div class="block">
 	<div class="block-outer">
@@ -95,11 +141,18 @@
 			</xf:if>
 		</div>
 		<div class="block-footer">
-			<span class="block-footer-counter">{{ phrase('nsx_tg_total_x', {'total': $total}) }}</span>
+			<span class="block-footer-counter"><xf:if is="$totalCapped">{{ phrase('nsx_tg_total_capped_x', {'total': $total|number}) }}<xf:else />{{ phrase('nsx_tg_total_x', {'total': $total|number}) }}</xf:if></span>
 		</div>
 	</div>
 
-	<xf:pagenav page="{$page}" perpage="{$perPage}" total="{$total}"
-		link="trustguard" params="{$filters}"
-		wrapperclass="block-outer block-outer--after" />
+	<div class="block-outer block-outer--after">
+		<div class="buttonGroup">
+			<xf:if is="$newerId">
+				<a href="{{ link('trustguard', null, {'min_tier': $filters.min_tier, 'period': $filters.period, 'show_cleared': $filters.show_cleared, 'after': $newerId}) }}" class="button button--small">{{ phrase('nsx_tg_newer') }}</a>
+			</xf:if>
+			<xf:if is="$olderId">
+				<a href="{{ link('trustguard', null, {'min_tier': $filters.min_tier, 'period': $filters.period, 'show_cleared': $filters.show_cleared, 'before': $olderId}) }}" class="button button--small">{{ phrase('nsx_tg_older') }}</a>
+			</xf:if>
+		</div>
+	</div>
 </div>

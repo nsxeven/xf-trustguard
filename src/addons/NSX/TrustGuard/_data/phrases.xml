@@ -3,7 +3,7 @@
   <phrase title="admin_navigation.nsxTrustGuard" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard review]]></phrase>
   <phrase title="admin_permission.nsxTrustGuard" version_id="10070" version_string="0.1.0"><![CDATA[Use TrustGuard review page]]></phrase>
   <phrase title="cron_entry.nsxTgPrune" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard: prune old data and end Heightened mode]]></phrase>
-  <phrase title="nsx_tg_alert_body" version_id="10070" version_string="0.1.0"><![CDATA[Member {name} (user ID {id}) reached tier {tier} with a score of {score} (event {event}). Their link posts are being held for review. Details are on the TrustGuard review page:]]></phrase>
+  <phrase title="nsx_tg_alert_body" version_id="10070" version_string="0.1.0"><![CDATA[Member {name} (user ID {id}) reached tier {tier} with a score of {score} (event {event}). Details are on the TrustGuard review page:]]></phrase>
   <phrase title="nsx_tg_alert_subject" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard: {name} reached tier {tier}]]></phrase>
   <phrase title="nsx_tg_alertfromtier_0" version_id="10070" version_string="0.1.0"><![CDATA[Off]]></phrase>
   <phrase title="nsx_tg_alertfromtier_1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1]]></phrase>
@@ -46,7 +46,9 @@
   <phrase title="nsx_tg_moderatefromtier_3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3]]></phrase>
   <phrase title="nsx_tg_moderatefromtier_4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4]]></phrase>
   <phrase title="nsx_tg_more_signals_x" version_id="10070" version_string="0.1.0"><![CDATA[+{count} more]]></phrase>
-  <phrase title="nsx_tg_no_events" version_id="10070" version_string="0.1.0"><![CDATA[Nothing matches these filters. In shadow mode, items appear here once a member's post reaches tier 1 or the "Log items from" score.]]></phrase>
+  <phrase title="nsx_tg_newer" version_id="10070" version_string="0.1.0"><![CDATA[Newer]]></phrase>
+  <phrase title="nsx_tg_no_events" version_id="10070" version_string="0.1.0"><![CDATA[Nothing matches these filters. Items appear here once a member's link post reaches tier 1 or the "Log items from" score.]]></phrase>
+  <phrase title="nsx_tg_older" version_id="10070" version_string="0.1.0"><![CDATA[Older]]></phrase>
   <phrase title="nsx_tg_period_all" version_id="10070" version_string="0.1.0"><![CDATA[Everything kept]]></phrase>
   <phrase title="nsx_tg_period_day" version_id="10070" version_string="0.1.0"><![CDATA[Last 24 hours]]></phrase>
   <phrase title="nsx_tg_period_month" version_id="10070" version_string="0.1.0"><![CDATA[Last 30 days]]></phrase>
@@ -58,19 +60,30 @@
   <phrase title="nsx_tg_ratelimitfromtier_2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2]]></phrase>
   <phrase title="nsx_tg_ratelimitfromtier_3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3]]></phrase>
   <phrase title="nsx_tg_ratelimitfromtier_4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4]]></phrase>
+  <phrase title="nsx_tg_rates_below" version_id="10070" version_string="0.1.0"><![CDATA[Below tier 1]]></phrase>
+  <phrase title="nsx_tg_rates_last_day" version_id="10070" version_string="0.1.0"><![CDATA[Last 24 hours]]></phrase>
+  <phrase title="nsx_tg_rates_last_week" version_id="10070" version_string="0.1.0"><![CDATA[Last 7 days]]></phrase>
+  <phrase title="nsx_tg_rates_reports" version_id="10070" version_string="0.1.0"><![CDATA[Reports filed]]></phrase>
+  <phrase title="nsx_tg_rates_scored" version_id="10070" version_string="0.1.0"><![CDATA[Scored]]></phrase>
+  <phrase title="nsx_tg_rates_tier_x" version_id="10070" version_string="0.1.0"><![CDATA[Tier {tier}]]></phrase>
+  <phrase title="nsx_tg_rates_title" version_id="10070" version_string="0.1.0"><![CDATA[Share of scored link posts by tier]]></phrase>
   <phrase title="nsx_tg_refusedmfromtier_0" version_id="10070" version_string="0.1.0"><![CDATA[Off]]></phrase>
   <phrase title="nsx_tg_refusedmfromtier_1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1]]></phrase>
   <phrase title="nsx_tg_refusedmfromtier_2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2]]></phrase>
   <phrase title="nsx_tg_refusedmfromtier_3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3]]></phrase>
   <phrase title="nsx_tg_refusedmfromtier_4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4]]></phrase>
+  <phrase title="nsx_tg_report_budget_x_y" version_id="10070" version_string="0.1.0"><![CDATA[Automatic reports in the last 24 hours: {count} (limit {limit} per hour)]]></phrase>
   <phrase title="nsx_tg_reportfromtier_0" version_id="10070" version_string="0.1.0"><![CDATA[Off]]></phrase>
   <phrase title="nsx_tg_reportfromtier_1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1]]></phrase>
   <phrase title="nsx_tg_reportfromtier_2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2]]></phrase>
   <phrase title="nsx_tg_reportfromtier_3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3]]></phrase>
   <phrase title="nsx_tg_reportfromtier_4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4]]></phrase>
-  <phrase title="nsx_tg_review_description" version_id="10070" version_string="0.1.0"><![CDATA[Scored items, newest first. Approve or delete the content itself in the approval queue; "Clear user" resets the member's score and link hold.]]></phrase>
+  <phrase title="nsx_tg_review_description" version_id="10070" version_string="0.1.0"><![CDATA[Scored link posts, newest first. Reports go to the normal report queue; handle the content there. "Clear user" resets the member's score, link hold and rate limit.]]></phrase>
   <phrase title="nsx_tg_review_title" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard review]]></phrase>
+  <phrase title="nsx_tg_shadow_notice" version_id="10070" version_string="0.1.0"><![CDATA[Shadow mode: items are scored and logged, but no reports are filed and nothing is held.]]></phrase>
+  <phrase title="nsx_tg_total_capped_x" version_id="10070" version_string="0.1.0"><![CDATA[More than {total} events]]></phrase>
   <phrase title="nsx_tg_total_x" version_id="10070" version_string="0.1.0"><![CDATA[{total} events]]></phrase>
+  <phrase title="nsx_tg_tuning_hint" version_id="10070" version_string="0.1.0"><![CDATA[Tuning]]></phrase>
   <phrase title="nsx_tg_user_cleared" version_id="10070" version_string="0.1.0"><![CDATA[Member cleared. Their score and link hold were reset.]]></phrase>
   <phrase title="nsx_tg_view_member" version_id="10070" version_string="0.1.0"><![CDATA[Member]]></phrase>
   <phrase title="option.nsxTgAlertCooldownHours" version_id="10070" version_string="0.1.0"><![CDATA[Alert cooldown (hours)]]></phrase>

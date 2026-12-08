@@ -7,6 +7,7 @@
 
 namespace NSX\TrustGuard\Tests;
 
+use NSX\TrustGuard\Admin\Dashboard;
 use NSX\TrustGuard\Core\ActionLadder;
 use NSX\TrustGuard\Core\DomainLists;
 use NSX\TrustGuard\Core\Draft;
@@ -16,6 +17,7 @@ use NSX\TrustGuard\Core\OptionRules;
 use NSX\TrustGuard\Core\Settings;
 use NSX\TrustGuard\Core\SignalInterface;
 use NSX\TrustGuard\Core\StateMerge;
+use NSX\TrustGuard\Data\EventLog;
 use NSX\TrustGuard\Signal\Registry;
 use NSX\TrustGuard\Tests\Support\FixedSignal;
 use NSX\TrustGuard\Tests\Support\Forum;
@@ -148,6 +150,75 @@ class AuditFindingsTest extends TestCase
 
         $real = $forum->reply($userId, 'real one https://mega.nz/folder/abc');
         $this->assertArrayNotHasKey('lookalike_domain', $real->result->hits, 'correct spelling on an allow-listed host is fine');
+    }
+
+    // TG-AUD-09: keyset paging and a retention cap
+
+    public function testAud09KeysetPagingWalksBothWays()
+    {
+        $this->assertSame(['', 'DESC', []], EventLog::keyset(0, 0));
+        $this->assertSame([' AND event_id < ?', 'DESC', [500]], EventLog::keyset(500, 0));
+        $this->assertSame([' AND event_id > ?', 'ASC', [400]], EventLog::keyset(0, 400));
+
+        $ids = function ($from, $to) {
+            $rows = [];
+            foreach (range($from, $to) as $id) {
+                $rows[] = ['event_id' => $id];
+            }
+            return $rows;
+        };
+        // First page of 3 from 10 events (IDs 10..1): fetched 4 rows.
+        $first = EventLog::page($ids(10, 7), 0, 0, 3);
+        $this->assertSame([10, 9, 8], array_column($first['rows'], 'event_id'));
+        $this->assertSame(8, $first['older_id']);
+        $this->assertSame(0, $first['newer_id'], 'no newer link on the first page');
+
+        $second = EventLog::page($ids(7, 4), 8, 0, 3);
+        $this->assertSame([7, 6, 5], array_column($second['rows'], 'event_id'));
+        $this->assertSame(5, $second['older_id']);
+        $this->assertSame(7, $second['newer_id']);
+
+        // Going back from the second page: event_id > 7 ascending, fetched 8, 9, 10 (3 rows, no more).
+        $back = EventLog::page($ids(8, 10), 0, 7, 3);
+        $this->assertSame([10, 9, 8], array_column($back['rows'], 'event_id'));
+        $this->assertSame(8, $back['older_id']);
+        $this->assertSame(0, $back['newer_id']);
+
+        $last = EventLog::page($ids(2, 1), 3, 0, 3);
+        $this->assertSame(0, $last['older_id']);
+    }
+
+    public function testAud09RetentionIsCapped()
+    {
+        $settings = new Settings(['logRetentionDays' => 100000, 'historyRetentionDays' => 0]);
+        $this->assertSame(Settings::MAX_RETENTION_DAYS, $settings->int('logRetentionDays'));
+        $this->assertSame(1, $settings->int('historyRetentionDays'));
+    }
+
+    // Review page numbers (report budget and tier rates)
+
+    public function testTierRatesHintAndWarnings()
+    {
+        $totals = ['tier0' => 900, 'tier1' => 60, 'tier2' => 30, 'tier3' => 8, 'tier4' => 2, 'reported' => 25, 'budget' => 3, 'failed' => 2];
+        $rates = Dashboard::rates($totals, 2);
+        $this->assertSame(1000, $rates['scored']);
+        $this->assertSame(40, $rates['report_tier_count']);
+        $this->assertEqualsWithDelta(4.0, $rates['report_percent'], 0.001);
+        $this->assertEqualsWithDelta(6.0, $rates['rows'][1]['percent'], 0.001);
+        $this->assertTrue(strpos(Dashboard::hint($rates, 2), 'raise the tier 2 score') !== false);
+
+        $warnings = Dashboard::warnings($rates, 20);
+        $this->assertCount(2, $warnings);
+        $this->assertTrue(strpos($warnings[0], 'skipped 2 checks') !== false, 'errors first');
+        $this->assertTrue(strpos($warnings[1], 'limit of 20 automatic reports per hour') !== false);
+
+        $quiet = Dashboard::rates(['tier0' => 5000], 2);
+        $this->assertSame([], Dashboard::warnings($quiet, 20));
+        $this->assertTrue(strpos(Dashboard::hint($quiet, 2), 'No item reached the report tier') !== false);
+        $this->assertTrue(strpos(Dashboard::hint(Dashboard::rates([], 2), 2), 'Not enough') !== false);
+
+        $table = Dashboard::table($rates, Dashboard::rates(['tier0' => 10], 2));
+        $this->assertSame(['tier' => 0, 'day_count' => 900, 'day_percent' => 90.0, 'week_count' => 10, 'week_percent' => 100.0], $table[0]);
     }
 
     // Helpers

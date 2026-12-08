@@ -21,6 +21,9 @@ class EventLog
     const MAX_SIGNAL_BYTES = 4000;
     const MAX_REASON_CHARS = 120;
 
+    /** The review page counts matching rows up to this number only. */
+    const COUNT_CAP = 10000;
+
     /**
      * @return int New event ID.
      */
@@ -84,12 +87,41 @@ class EventLog
     }
 
     /**
-     * Newest events first.
+     * One page of events, newest first, paged by event ID instead of OFFSET
+     * so deep pages cost the same as the first one.
      *
-     * @param int $since Only events at or after this time (0 = any).
-     * @return array [rows, total]
+     * @param int $since    Only events at or after this time (0 = any).
+     * @param int $beforeId Show events older than this ID (0 = newest).
+     * @param int $afterId  Show events newer than this ID (going back a page).
+     * @return array rows, older_id (for the next page, or 0), newer_id (or 0)
      */
-    public function listing($minTier, $openOnly, $since, $page, $perPage)
+    public function listing($minTier, $openOnly, $since, $beforeId, $afterId, $perPage)
+    {
+        list($where, $params) = self::filterClause($minTier, $openOnly, $since);
+        list($cursor, $order, $cursorParams) = self::keyset($beforeId, $afterId);
+        $rows = \XF::db()->fetchAll(
+            'SELECT * FROM ' . self::TABLE . " WHERE $where$cursor ORDER BY event_id $order LIMIT " . ((int) $perPage + 1),
+            array_merge($params, $cursorParams)
+        );
+        return self::page($rows, $beforeId, $afterId, $perPage);
+    }
+
+    /**
+     * Number of matching events, counted up to COUNT_CAP.
+     */
+    public function countCapped($minTier, $openOnly, $since)
+    {
+        list($where, $params) = self::filterClause($minTier, $openOnly, $since);
+        return (int) \XF::db()->fetchOne(
+            'SELECT COUNT(*) FROM (SELECT 1 FROM ' . self::TABLE . " WHERE $where LIMIT " . self::COUNT_CAP . ') AS capped',
+            $params
+        );
+    }
+
+    /**
+     * @return array [SQL condition, parameters]
+     */
+    public static function filterClause($minTier, $openOnly, $since)
     {
         $where = 'tier >= ? AND event_date >= ?';
         $params = [(int) $minTier, (int) $since];
@@ -97,16 +129,45 @@ class EventLog
             $where .= ' AND review_state = ?';
             $params[] = self::REVIEW_OPEN;
         }
+        return [$where, $params];
+    }
 
-        $db = \XF::db();
-        $total = (int) $db->fetchOne('SELECT COUNT(*) FROM ' . self::TABLE . " WHERE $where", $params);
-        $offset = max(0, ((int) $page - 1) * (int) $perPage);
-        $rows = $db->fetchAll(
-            'SELECT * FROM ' . self::TABLE . " WHERE $where ORDER BY event_date DESC, event_id DESC"
-            . ' LIMIT ' . (int) $perPage . ' OFFSET ' . $offset,
-            $params
-        );
-        return [$rows, $total];
+    /**
+     * @return array [extra SQL condition, ORDER BY direction, parameters]
+     */
+    public static function keyset($beforeId, $afterId)
+    {
+        if ($afterId > 0) {
+            return [' AND event_id > ?', 'ASC', [(int) $afterId]];
+        }
+        if ($beforeId > 0) {
+            return [' AND event_id < ?', 'DESC', [(int) $beforeId]];
+        }
+        return ['', 'DESC', []];
+    }
+
+    /**
+     * Trim the extra row fetched to detect another page, put rows newest
+     * first, and work out the IDs for the older and newer links.
+     */
+    public static function page(array $rows, $beforeId, $afterId, $perPage)
+    {
+        $hasMore = count($rows) > $perPage;
+        $rows = array_slice($rows, 0, $perPage);
+        if ($afterId > 0) {
+            $rows = array_reverse($rows);
+        }
+        if (!$rows) {
+            return ['rows' => [], 'older_id' => 0, 'newer_id' => 0];
+        }
+        $first = (int) $rows[0]['event_id'];
+        $last = (int) $rows[count($rows) - 1]['event_id'];
+        $goingBack = $afterId > 0;
+        return [
+            'rows' => $rows,
+            'older_id' => ($goingBack || $hasMore) ? $last : 0,
+            'newer_id' => ($goingBack ? $hasMore : ($beforeId > 0)) ? $first : 0,
+        ];
     }
 
     /**

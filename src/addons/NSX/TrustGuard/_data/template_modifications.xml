@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<template_modifications>
+  <modification type="admin" template="option_list" modification_key="nsx_tg_option_warnings" description="TrustGuard warnings on its own option pages" execution_order="10" enabled="1" action="preg_replace">
+    <find><![CDATA[/\A/]]></find>
+    <replace><![CDATA[<xf:callback class="NSX\TrustGuard\Admin\Notice" method="getOptionWarnings" params="{{ [$group.group_id] }}" />]]></replace>
+  </modification>
+</template_modifications>

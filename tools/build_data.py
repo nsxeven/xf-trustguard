@@ -34,8 +34,21 @@ PHRASES = {
         "Your message could not be sent right now. Please try again later or contact the staff.",
     "nsx_tg_review_title": "TrustGuard review",
     "nsx_tg_review_description":
-        "Scored items, newest first. Approve or delete the content itself in the approval queue; "
-        "\"Clear user\" resets the member's score and link hold.",
+        "Scored link posts, newest first. Reports go to the normal report queue; handle the content there. "
+        "\"Clear user\" resets the member's score, link hold and rate limit.",
+    "nsx_tg_rates_title": "Share of scored link posts by tier",
+    "nsx_tg_rates_last_day": "Last 24 hours",
+    "nsx_tg_rates_last_week": "Last 7 days",
+    "nsx_tg_rates_scored": "Scored",
+    "nsx_tg_rates_reports": "Reports filed",
+    "nsx_tg_rates_tier_x": "Tier {tier}",
+    "nsx_tg_rates_below": "Below tier 1",
+    "nsx_tg_tuning_hint": "Tuning",
+    "nsx_tg_report_budget_x_y": "Automatic reports in the last 24 hours: {count} (limit {limit} per hour)",
+    "nsx_tg_shadow_notice": "Shadow mode: items are scored and logged, but no reports are filed and nothing is held.",
+    "nsx_tg_newer": "Newer",
+    "nsx_tg_older": "Older",
+    "nsx_tg_total_capped_x": "More than {total} events",
     "nsx_tg_filter_tier": "Tier",
     "nsx_tg_filter_period": "Period",
     "nsx_tg_filter_all_tiers": "All (including logged)",
@@ -59,13 +72,13 @@ PHRASES = {
     "nsx_tg_clear_user": "Clear user",
     "nsx_tg_view_member": "Member",
     "nsx_tg_user_cleared": "Member cleared. Their score and link hold were reset.",
-    "nsx_tg_no_events": "Nothing matches these filters. In shadow mode, items appear here once a member's "
-                        "post reaches tier 1 or the \"Log items from\" score.",
+    "nsx_tg_no_events": "Nothing matches these filters. Items appear here once a member's link post reaches "
+                        "tier 1 or the \"Log items from\" score.",
     "nsx_tg_total_x": "{total} events",
     "nsx_tg_alert_subject": "TrustGuard: {name} reached tier {tier}",
     "nsx_tg_alert_body":
         "Member {name} (user ID {id}) reached tier {tier} with a score of {score} (event {event}). "
-        "Their link posts are being held for review. Details are on the TrustGuard review page:",
+        "Details are on the TrustGuard review page:",
 }
 
 
@@ -240,6 +253,17 @@ def build():
           'callback_method="userPostDelete" active="1" hint="XF\\Entity\\User" '
           'description="Remove TrustGuard data when a user is deleted"/>\n'
           '</code_event_listeners>')
+
+    write("template_modifications.xml",
+          '<template_modifications>\n'
+          '  <modification type="admin" template="option_list" modification_key="nsx_tg_option_warnings" '
+          'description="TrustGuard warnings on its own option pages" execution_order="10" enabled="1" '
+          'action="preg_replace">\n'
+          '    <find>' + cdata(r"/\A/") + '</find>\n'
+          '    <replace>' + cdata('<xf:callback class="NSX\\TrustGuard\\Admin\\Notice" method="getOptionWarnings" '
+                                  'params="{{ [$group.group_id] }}" />') + '</replace>\n'
+          '  </modification>\n'
+          '</template_modifications>')
 
     write("cron.xml",
           '<cron>\n'

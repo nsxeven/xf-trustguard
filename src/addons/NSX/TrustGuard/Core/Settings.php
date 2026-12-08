@@ -198,6 +198,9 @@ class Settings
     /** Upper limit on entries read from one list option. */
     const MAX_LIST_ENTRIES = 2000;
 
+    /** Retention options are kept within 1 .. this many days, however they were saved. */
+    const MAX_RETENTION_DAYS = 365;
+
     /** Repeat counts lowered by one in heightened mode (never below 2). */
     const COUNT_KEYS = [
         'repeatUrlMinCount',
@@ -223,6 +226,9 @@ class Settings
             $this->applyHeightened();
         }
         $this->orderTiers();
+        foreach (['logRetentionDays', 'historyRetentionDays'] as $key) {
+            $this->values[$key] = max(1, min(self::MAX_RETENTION_DAYS, (int) $this->values[$key]));
+        }
     }
 
     public function isHeightened()
