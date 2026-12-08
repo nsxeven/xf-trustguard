@@ -5,10 +5,12 @@
  * The report is created with XenForo's own report service, as the reporter
  * account chosen in the options, so moderators handle it like any member
  * report. Limits, in this order:
- *   - the hourly report budget ("reportsPerHour"); over it, items are only
- *     logged and the review page shows a banner
  *   - another open report on this member's content: skipped
  *   - one report per member per "reportCooldownHours" (claimed atomically)
+ *   - the hourly report budget ("reportsPerHour"), reserved atomically with
+ *     Data\Stats::reserve(); over it, items are only logged and the review
+ *     page shows a banner
+ * Claims and reservations are given back when the report is not filed.
  * A second report on the same content is added to the open report by
  * XenForo's report service. Called by Service\ActionRunner in enforce mode.
  */
@@ -47,11 +49,6 @@ class ReportFiler
             return 'no_content';
         }
 
-        $stats = new Stats();
-        if ($stats->countThisHour('reported', \XF::$time) >= $this->settings->int('reportsPerHour')) {
-            $stats->bump('budget', \XF::$time);
-            return 'budget';
-        }
         if ($this->hasOtherOpenReport($user->user_id, $content)) {
             return 'open';
         }
@@ -59,14 +56,20 @@ class ReportFiler
         if (!$states->claimReport($user->user_id, \XF::$time, $this->settings->int('reportCooldownHours') * 3600)) {
             return 'cooldown';
         }
+        $stats = new Stats();
+        if (!$stats->reserve('reported', \XF::$time, $this->settings->int('reportsPerHour'))) {
+            $states->unclaimReport($user->user_id, \XF::$time);
+            $stats->bump('budget', \XF::$time);
+            return 'budget';
+        }
 
-        $message = ReportMessage::build(
-            $verdict,
-            Registry::labels(),
-            $otherDone,
-            \XF::app()->router('admin')->buildLink('canonical:trustguard')
-        );
         try {
+            $message = ReportMessage::build(
+                $verdict,
+                Registry::labels(),
+                $otherDone,
+                \XF::app()->router('admin')->buildLink('canonical:trustguard')
+            );
             \XF::asVisitor($reporter, function () use ($content, $message) {
                 /** @var \XF\Service\Report\Creator $creator */
                 $creator = \XF::service('XF:Report\Creator', $content->getEntityContentType(), $content);
@@ -78,11 +81,10 @@ class ReportFiler
                 $creator->sendNotifications();
             });
         } catch (\Throwable $e) {
+            $stats->release('reported', \XF::$time);
             $states->unclaimReport($user->user_id, \XF::$time);
             throw $e;
         }
-
-        $stats->bump('reported', \XF::$time);
         return 'filed';
     }
 

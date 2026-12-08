@@ -7,6 +7,7 @@
 
 namespace NSX\TrustGuard\Tests;
 
+use NSX\TrustGuard\Data\Stats;
 use NSX\TrustGuard\Data\UserStateStore;
 use NSX\TrustGuard\Data\WriteTransaction;
 use NSX\TrustGuard\Tests\Support\FakeDb;
@@ -89,6 +90,58 @@ class AuditRemediationTest extends TestCase
         $this->assertTrue($error instanceof \LogicException);
         $this->assertSame(['begin', 'rollback'], $db->log, 'one begin, and the outer transaction is rolled back');
         $this->assertFalse(WriteTransaction::isOpen());
+    }
+
+    // TG-AUD-11: the hourly report budget is reserved atomically
+
+    public function testAud11CheckThenIncrementOverrunsTheBudget()
+    {
+        // The old pattern, to show the fake models the race: every request
+        // reads the count before any of them adds its report.
+        $db = new FakeDb();
+        $requests = array_fill(0, 8, new Stats($db));
+        $allowed = [];
+        foreach ($requests as $i => $stats) {
+            $allowed[$i] = $stats->countThisHour('reported', self::NOW) < 3;
+        }
+        foreach ($requests as $i => $stats) {
+            if ($allowed[$i]) {
+                $stats->bump('reported', self::NOW);
+            }
+        }
+        $this->assertSame(8, (new Stats($db))->countThisHour('reported', self::NOW));
+    }
+
+    public function testAud11ParallelReservationsStopAtTheCap()
+    {
+        $db = new FakeDb();
+        $granted = 0;
+        for ($request = 0; $request < 8; $request++) {
+            $granted += (new Stats($db))->reserve('reported', self::NOW + $request, 3) ? 1 : 0;
+        }
+        $this->assertSame(3, $granted);
+        $last = end($db->log);
+        $this->assertTrue(strpos($last, 'SET hits = hits + 1') !== false && strpos($last, 'AND hits < ?') !== false, 'check and increment are one statement');
+        $this->assertSame(3, (new Stats($db))->countThisHour('reported', self::NOW), 'the page shows the same count');
+        $this->assertTrue((new Stats($db))->reserve('reported', self::NOW + 3600, 3), 'a new clock hour has a new budget');
+    }
+
+    public function testAud11FailedReportGivesItsSlotBack()
+    {
+        $db = new FakeDb();
+        $stats = new Stats($db);
+        $this->assertTrue($stats->reserve('reported', self::NOW, 1));
+        $this->assertFalse($stats->reserve('reported', self::NOW, 1));
+        $stats->release('reported', self::NOW);
+        $this->assertSame(0, $stats->countThisHour('reported', self::NOW));
+        $this->assertTrue($stats->reserve('reported', self::NOW, 1), 'the slot can be used again');
+        $stats->release('reported', self::NOW);
+        $stats->release('reported', self::NOW);
+        $this->assertSame(0, $stats->countThisHour('reported', self::NOW), 'never below zero');
+
+        $off = new FakeDb();
+        $this->assertFalse((new Stats($off))->reserve('reported', self::NOW, 0), 'a budget of 0 files nothing');
+        $this->assertSame([], $off->log);
     }
 
     // Helpers

@@ -2,9 +2,10 @@
 /**
  * In-memory stand-in for XenForo's database adapter, for store tests.
  *
- * Understands only the statements Data\UserStateStore sends (user state
- * rows), keeps every call in $log, and applies writes to a pending copy
- * that commit() keeps and rollback() throws away, the way one InnoDB transaction would. Each statement runs
+ * Understands only the statements Data\Stats and Data\UserStateStore send
+ * (hourly stat rows and user state rows), keeps every call in $log, and
+ * applies writes to a pending copy that commit() keeps and rollback()
+ * throws away, the way one InnoDB transaction would. Each statement runs
  * whole before the next one starts, as a single SQL statement does on the
  * server, so tests can interleave several "requests" statement by
  * statement. failOn() makes the next matching statement throw.
@@ -17,8 +18,8 @@ class FakeDb
     /** @var string[] Every call: 'begin', 'commit', 'rollback' or the SQL. */
     public $log = [];
 
-    /** @var array Committed rows: 'state' => [user_id => row]. */
-    public $tables = ['state' => []];
+    /** @var array Committed rows: 'stat' => [hour|bucket => hits], 'state' => [user_id => row]. */
+    public $tables = ['stat' => [], 'state' => []];
 
     /** @var array|null Working copy while a transaction is open. */
     private $pending;
@@ -67,7 +68,29 @@ class FakeDb
         $data = &$this->data();
         $affected = 0;
 
-        if (strpos($sql, 'INSERT IGNORE INTO xf_nsx_tg_user_state') === 0) {
+        if (preg_match('/^INSERT IGNORE INTO xf_nsx_tg_stat .* VALUES \(\?, \?, (\d)\)$/', $sql, $m)) {
+            $key = $params[0] . '|' . $params[1];
+            if (!isset($data['stat'][$key])) {
+                $data['stat'][$key] = (int) $m[1];
+                $affected = 1;
+            }
+        } elseif (strpos($sql, 'INSERT INTO xf_nsx_tg_stat') === 0) {
+            $key = $params[0] . '|' . $params[1];
+            $data['stat'][$key] = (isset($data['stat'][$key]) ? $data['stat'][$key] : 0) + 1;
+            $affected = 1;
+        } elseif (strpos($sql, 'UPDATE xf_nsx_tg_stat SET hits = hits + 1') === 0) {
+            $key = $params[0] . '|' . $params[1];
+            if (isset($data['stat'][$key]) && $data['stat'][$key] < $params[2]) {
+                $data['stat'][$key]++;
+                $affected = 1;
+            }
+        } elseif (strpos($sql, 'UPDATE xf_nsx_tg_stat SET hits = hits - 1') === 0) {
+            $key = $params[0] . '|' . $params[1];
+            if (isset($data['stat'][$key]) && $data['stat'][$key] > 0) {
+                $data['stat'][$key]--;
+                $affected = 1;
+            }
+        } elseif (strpos($sql, 'INSERT IGNORE INTO xf_nsx_tg_user_state') === 0) {
             if (!isset($data['state'][$params[0]])) {
                 $data['state'][$params[0]] = ['user_id' => $params[0]];
                 $affected = 1;
@@ -76,6 +99,15 @@ class FakeDb
             throw new \LogicException('FakeDb does not understand: ' . $sql);
         }
         return new FakeStatement($affected);
+    }
+
+    public function fetchOne($sql, $params = [])
+    {
+        $params = array_values((array) $params);
+        $this->record($sql);
+        $data = $this->data();
+        $key = $params[0] . '|' . $params[1];
+        return isset($data['stat'][$key]) ? $data['stat'][$key] : false;
     }
 
     public function fetchRow($sql, $params = [])
