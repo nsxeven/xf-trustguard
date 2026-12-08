@@ -5,7 +5,8 @@
  * Pure logic: turns hourly stats totals (Data\Stats::totals()) into the
  * share of scored posts at each level (OK, Watch, Report, Very high), a
  * short tuning hint, and plain
- * warnings (checks skipped because of errors, report limit reached). Used
+ * warnings (checks skipped because of errors, reports that could not be
+ * filed, report limit reached). Used
  * by Admin\Controller\Review, Admin\Notice and the tests.
  */
 
@@ -22,7 +23,8 @@ class Dashboard
     /**
      * @param int[] $totals    Bucket => hits for the period.
      * @param int   $reportTier First level that files a report (0 = reports off).
-     * @return array scored, rows (tier, name, count, percent), reported, budget, failed, failed_signal, report_percent
+     * @return array scored, rows (tier, name, count, percent), reported, budget, failed, failed_signal,
+     *               report_failed, report_percent
      */
     public static function rates(array $totals, $reportTier)
     {
@@ -55,6 +57,7 @@ class Dashboard
             'budget' => self::get($totals, 'budget'),
             'failed' => self::get($totals, 'failed'),
             'failed_signal' => self::get($totals, 'failed_signal'),
+            'report_failed' => self::get($totals, 'report_failed'),
         ];
     }
 
@@ -123,6 +126,14 @@ class Dashboard
                 'A single check failed and was skipped %d times in the last 24 hours. Scores were lower than '
                 . 'normal. See Logs > Server error log.',
                 $rates['failed_signal']
+            );
+        }
+        if ($rates['report_failed'] > 0) {
+            $out[] = sprintf(
+                '%d automatic reports could not be filed in the last 24 hours, so those items were only logged. '
+                . 'Check that the reporter account under Reports exists, is not banned and may report content, '
+                . 'and see Logs > Server error log.',
+                $rates['report_failed']
             );
         }
         if ($rates['budget'] > 0) {

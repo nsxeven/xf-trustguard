@@ -128,6 +128,35 @@ class OptionRules
     }
 
     /**
+     * The reporter account must exist, be active, not be banned and be
+     * allowed to report content. Checked when the option is saved, on the
+     * review page and before each report (Data\ReporterAccount).
+     *
+     * @param string     $username
+     * @param array|null $account  Null when no member has that name, else
+     *                             user_state, is_banned and can_report (null
+     *                             when XenForo could not tell).
+     */
+    public static function reporterAccount($username, $account)
+    {
+        $name = trim((string) $username);
+        if ($account === null) {
+            return sprintf('No member is called "%s". Reports are only logged until the reporter account is fixed.', $name);
+        }
+        if (!empty($account['is_banned'])) {
+            return sprintf('The reporter account "%s" is banned, so it cannot file reports. Reports are only logged until you lift the ban or choose another account.', $name);
+        }
+        $state = isset($account['user_state']) ? (string) $account['user_state'] : '';
+        if ($state !== 'valid') {
+            return sprintf('The reporter account "%s" is not active (state: %s), so it cannot file reports. Reports are only logged until the account is valid again or you choose another one.', $name, $state === '' ? 'unknown' : $state);
+        }
+        if (isset($account['can_report']) && $account['can_report'] === false) {
+            return sprintf('The reporter account "%s" does not have permission to report content. Reports are only logged until you allow it to report or choose another account.', $name);
+        }
+        return null;
+    }
+
+    /**
      * A "from level" value: 0 (off), 1 Watch, 2 Report or 3 Very high.
      */
     public static function fromTier($value)

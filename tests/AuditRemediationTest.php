@@ -7,6 +7,10 @@
 
 namespace NSX\TrustGuard\Tests;
 
+use NSX\TrustGuard\Admin\Dashboard;
+use NSX\TrustGuard\Admin\ReviewRow;
+use NSX\TrustGuard\Core\OptionRules;
+use NSX\TrustGuard\Data\ReporterAccount;
 use NSX\TrustGuard\Data\Stats;
 use NSX\TrustGuard\Data\UserStateStore;
 use NSX\TrustGuard\Data\WriteTransaction;
@@ -142,6 +146,70 @@ class AuditRemediationTest extends TestCase
         $off = new FakeDb();
         $this->assertFalse((new Stats($off))->reserve('reported', self::NOW, 0), 'a budget of 0 files nothing');
         $this->assertSame([], $off->log);
+    }
+
+    // TG-AUD-12: the reporter account must be able to report
+
+    public function testAud12ReporterAccountMustExistBeActiveAndMayReport()
+    {
+        $ok = ['user_state' => 'valid', 'is_banned' => false, 'can_report' => true];
+        $this->assertNull(OptionRules::reporterAccount('TrustGuard', $ok));
+        $this->assertNull(OptionRules::reporterAccount('TrustGuard', ['can_report' => null] + $ok), 'unknown permission is not an error');
+
+        $this->assertTrue(strpos(OptionRules::reporterAccount('Ghost', null), 'No member is called "Ghost"') === 0);
+        $this->assertTrue(strpos(OptionRules::reporterAccount('TrustGuard', ['is_banned' => true] + $ok), 'is banned') !== false);
+        $this->assertTrue(strpos(OptionRules::reporterAccount('TrustGuard', ['user_state' => 'disabled'] + $ok), 'not active (state: disabled)') !== false);
+        $this->assertTrue(strpos(OptionRules::reporterAccount('TrustGuard', ['user_state' => 'email_confirm'] + $ok), 'not active') !== false);
+        $this->assertTrue(strpos(OptionRules::reporterAccount('TrustGuard', ['can_report' => false] + $ok), 'does not have permission to report') !== false);
+        foreach ([null, ['is_banned' => true] + $ok, ['can_report' => false] + $ok] as $account) {
+            $this->assertTrue(strpos(OptionRules::reporterAccount('X', $account), 'only logged') !== false, 'every problem says what happens meanwhile');
+        }
+    }
+
+    public function testAud12ReporterFactsUseXenForosReportPermission()
+    {
+        $denied = new class {
+            public $user_state = 'valid';
+            public $is_banned = 0;
+
+            public function canReport()
+            {
+                return false;
+            }
+        };
+        $this->assertSame(['user_state' => 'valid', 'is_banned' => false, 'can_report' => false], ReporterAccount::facts($denied));
+
+        $byPermission = new class {
+            public $user_state = 'moderated';
+            public $is_banned = 1;
+            public $asked = [];
+
+            public function hasPermission($group, $permission)
+            {
+                $this->asked = [$group, $permission];
+                return true;
+            }
+        };
+        $facts = ReporterAccount::facts($byPermission);
+        $this->assertSame(['general', 'report'], $byPermission->asked);
+        $this->assertSame(['user_state' => 'moderated', 'is_banned' => true, 'can_report' => true], $facts);
+        $this->assertNotNull(OptionRules::reporterAccount('X', $facts));
+    }
+
+    public function testAud12FailedReportsWarnOnTheReviewPageAndStayLogged()
+    {
+        $rates = Dashboard::rates(['tier2' => 10, Stats::REPORT_FAILED => 4, 'budget' => 1], 2);
+        $this->assertSame(4, $rates['report_failed']);
+        $warnings = Dashboard::warnings($rates, 20);
+        $this->assertCount(2, $warnings);
+        $this->assertTrue(strpos($warnings[0], '4 automatic reports could not be filed') === 0, 'before the budget warning');
+        $this->assertTrue(strpos($warnings[0], 'only logged') !== false);
+        $this->assertSame([], Dashboard::warnings(Dashboard::rates(['tier2' => 10], 2), 20));
+
+        $row = ['actions' => 'report', 'applied' => 'report:bad_reporter', 'enforced' => 1];
+        $this->assertSame('Not reported: the reporter account cannot file reports', ReviewRow::actionText($row));
+        $row['applied'] = 'report:refused';
+        $this->assertSame('Not reported: the reporter account may not report this item', ReviewRow::actionText($row));
     }
 
     // Helpers

@@ -11,6 +11,12 @@
  *     Data\Stats::reserve(); over it, items are only logged and the review
  *     page shows a banner
  * Claims and reservations are given back when the report is not filed.
+ *
+ * The reporter account is checked before each report (Data\ReporterAccount:
+ * exists, valid, not banned, may report) and must be allowed to report this
+ * item. When it is not, or XenForo refuses the report, the item stays
+ * log-only (fail-open), the hourly "report_failed" count goes up and the
+ * review page shows a warning.
  * A second report on the same content is added to the open report by
  * XenForo's report service. Called by Service\ActionRunner in enforce mode.
  */
@@ -20,6 +26,7 @@ namespace NSX\TrustGuard\Service;
 use NSX\TrustGuard\Core\ReportMessage;
 use NSX\TrustGuard\Core\Settings;
 use NSX\TrustGuard\Core\Verdict;
+use NSX\TrustGuard\Data\ReporterAccount;
 use NSX\TrustGuard\Data\Stats;
 use NSX\TrustGuard\Data\UserStateStore;
 use NSX\TrustGuard\Signal\Registry;
@@ -36,17 +43,27 @@ class ReportFiler
 
     /**
      * @param string[] $otherDone Plain names of other actions already applied.
-     * @return string 'filed', 'budget', 'open', 'cooldown', 'no_reporter' or 'no_content'.
+     * @return string 'filed', 'budget', 'open', 'cooldown', 'no_reporter',
+     *                'bad_reporter', 'refused' or 'no_content'.
      */
     public function file(Verdict $verdict, User $user, $contentType, $contentId, array $otherDone)
     {
-        $reporter = $this->reporter();
-        if (!$reporter) {
+        $username = $this->settings->string('reporterUsername');
+        if (trim($username) === '') {
             return 'no_reporter';
+        }
+        list($reporter) = ReporterAccount::find($username);
+        if (!$reporter) {
+            $this->countFailure();
+            return 'bad_reporter';
         }
         $content = $this->reportableContent($contentType, $contentId);
         if (!$content) {
             return 'no_content';
+        }
+        if (!$this->reporterMayReport($reporter, $content)) {
+            $this->countFailure();
+            return 'refused';
         }
 
         if ($this->hasOtherOpenReport($user->user_id, $content)) {
@@ -83,15 +100,39 @@ class ReportFiler
         } catch (\Throwable $e) {
             $stats->release('reported', \XF::$time);
             $states->unclaimReport($user->user_id, \XF::$time);
+            $this->countFailure();
             throw $e;
         }
         return 'filed';
     }
 
-    private function reporter()
+    /**
+     * Whether XenForo lets the reporter account report this item (it may not
+     * see a conversation it is not part of, for example). True when the
+     * content has no canReport() check.
+     */
+    private function reporterMayReport(User $reporter, $content)
     {
-        $username = $this->settings->string('reporterUsername');
-        return $username === '' ? null : \XF::em()->findOne('XF:User', ['username' => $username]);
+        if (!method_exists($content, 'canReport')) {
+            return true;
+        }
+        $allowed = true;
+        \XF::asVisitor($reporter, function () use ($content, &$allowed) {
+            $allowed = (bool) $content->canReport();
+        });
+        return $allowed;
+    }
+
+    /**
+     * Count a report that could not be filed, for the review page warning.
+     */
+    private function countFailure()
+    {
+        try {
+            (new Stats())->bump(Stats::REPORT_FAILED, \XF::$time);
+        } catch (\Throwable $e) {
+            \XF::logException($e, false, 'TrustGuard could not count a failed report: ');
+        }
     }
 
     /**

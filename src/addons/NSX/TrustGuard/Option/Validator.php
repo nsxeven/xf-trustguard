@@ -9,6 +9,7 @@
 namespace NSX\TrustGuard\Option;
 
 use NSX\TrustGuard\Core\OptionRules;
+use NSX\TrustGuard\Data\ReporterAccount;
 use XF\Entity\Option;
 
 class Validator
@@ -57,7 +58,7 @@ class Validator
     }
 
     /**
-     * Reporter account: must be an existing member.
+     * Reporter account: an existing, active, unbanned member who may report.
      */
     public static function reporter(&$value, Option $option)
     {
@@ -65,8 +66,8 @@ class Validator
         if ($value === '') {
             return true;
         }
-        $user = \XF::em()->findOne('XF:User', ['username' => $value]);
-        return self::report($user ? null : sprintf('No member is called "%s".', $value), $option);
+        list(, $problem) = ReporterAccount::find($value);
+        return self::report($problem, $option);
     }
 
     public static function fromTier(&$value, Option $option)

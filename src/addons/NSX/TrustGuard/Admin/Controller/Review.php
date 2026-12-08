@@ -2,7 +2,8 @@
 /**
  * ACP page "TrustGuard review" (admin.php?trustguard/).
  *
- * Top: warnings for the last 24 hours (errors, report limit), the share of
+ * Top: warnings for the last 24 hours (errors, reports that could not be
+ * filed, report limit) and for the reporter account, the share of
  * scored link posts at each tier for 24 hours and 7 days, and a tuning
  * hint. Below: scored items newest first, with filters by tier, period and
  * review state, paged by event ID (keyset) so deep pages stay cheap. Staff
@@ -18,6 +19,7 @@ use NSX\TrustGuard\Admin\ReviewRow;
 use NSX\TrustGuard\Core\OptionRules;
 use NSX\TrustGuard\Core\Settings;
 use NSX\TrustGuard\Data\EventLog;
+use NSX\TrustGuard\Data\ReporterAccount;
 use NSX\TrustGuard\Data\SettingsLoader;
 use NSX\TrustGuard\Data\Stats;
 use NSX\TrustGuard\Service\ReviewActions;
@@ -116,14 +118,25 @@ class Review extends AbstractController
     }
 
     /**
-     * A settings mistake worth a warning, or null.
+     * A settings mistake worth a warning, or null: no reporter account, or
+     * one that cannot file reports (missing, not valid, banned, no
+     * permission to report).
      */
     public static function configProblem(Settings $settings)
     {
         if ($settings->mode() !== Settings::MODE_ENFORCE) {
             return null;
         }
-        return OptionRules::reporter($settings->int('reportFromTier'), $settings->string('reporterUsername'));
+        $problem = OptionRules::reporter($settings->int('reportFromTier'), $settings->string('reporterUsername'));
+        if ($problem !== null || $settings->int('reportFromTier') <= 0) {
+            return $problem;
+        }
+        try {
+            list(, $problem) = ReporterAccount::find($settings->string('reporterUsername'));
+        } catch (\Throwable $e) {
+            return null;
+        }
+        return $problem;
     }
 
     private function contentUrl($contentType, $contentId)

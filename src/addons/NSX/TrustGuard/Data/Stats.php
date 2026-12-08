@@ -7,6 +7,8 @@
  *   reported        reports filed (taken with reserve(), so this is also the
  *                   hourly report budget used so far)
  *   budget          reports skipped because the hourly budget was used up
+ *   report_failed   reports not filed because the reporter account could not
+ *                   report or XenForo refused the report (item only logged)
  *   failed          checks skipped because of an error (fail-open)
  *   failed_logged   marker so a failure is written to the error log once an hour
  *
@@ -20,6 +22,7 @@ class Stats
 {
     const TABLE = 'xf_nsx_tg_stat';
     const PRUNE_DAYS = 8;
+    const REPORT_FAILED = 'report_failed';
 
     /** @var \XF\Db\AbstractAdapter|null */
     private $db;

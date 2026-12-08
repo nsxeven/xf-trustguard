@@ -28,6 +28,8 @@ class ReviewRow
         'open' => 'Not reported: member already has an open report',
         'cooldown' => 'Not reported: member was reported recently',
         'no_reporter' => 'Not reported: no reporter account set',
+        'bad_reporter' => 'Not reported: the reporter account cannot file reports',
+        'refused' => 'Not reported: the reporter account may not report this item',
         'no_content' => 'Not reported: content was not saved',
         'failed' => 'Report failed (see server error log)',
     ];
