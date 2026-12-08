@@ -1,8 +1,8 @@
 # Checks to run on a real XenForo 2.2 and 2.3 install
 
-TrustGuard 0.1.0 was written without access to the XenForo source (it is commercial and no licensed copy was available). The pure scoring code is unit-tested; everything below touches XenForo and must be checked on a licensed **2.2.x** and a **2.3.x** test board before any live use. Each item says what to look for. Items marked *(research)* come from uncertainties flagged in `research/XENFORO_PROTECTIONS.md`; items marked *(review)* were raised in `review/CODE_REVIEW.md` or `review/SECURITY_REVIEW.md`.
+TrustGuard 0.1.0 was written without access to the XenForo source (it is commercial and no licensed copy was available). The pure scoring code is unit-tested; everything below touches XenForo and must be checked on a licensed **2.2.x** and a **2.3.x** test board before any live use. Each item says what to look for. Items marked *(research)* come from uncertainties flagged in `research/XENFORO_PROTECTIONS.md`; items marked *(review)* were raised in `review/CODE_REVIEW.md` or `review/SECURITY_REVIEW.md`; items marked *(audit)* come from `review/AUDIT_REPORT.md`.
 
-Suggested order: install on a test board with debug mode on, work through sections A to C, then post from a test account in Shadow mode and read the review page, then switch to Enforce on the test board and repeat. `docs/preview/` shows what the options and review pages are meant to look like.
+Suggested order: install on a test board with debug mode on, work through sections A to C, then post from a test account in Shadow mode and read the review page, then switch to Enforce on the test board (reports only, the default) and work through section H, then try each opt-in action once. `docs/preview/` shows what the options and review pages are meant to look like.
 
 ## A. Packaging and install
 
@@ -18,14 +18,14 @@ Suggested order: install on a test board with debug mode on, work through sectio
 10. **`Setup`**: `XF\AddOn\AbstractSetup`, the three `StepRunner*Trait`s, and `installStepN()` / `uninstallStepN()` naming.
 11. **Schema API** (`XF\Db\Schema\Create`): `addColumn($name, $type, $length)`, `setDefault()`, `autoIncrement()`, `addPrimaryKey()`, `addKey()`; types `float`, `blob`, `binary`, `varbinary`, `tinyint`, `smallint`. Check the tables with `SHOW CREATE TABLE`.
 12. **`blob` without a default** on `xf_nsx_tg_event.signals` installs cleanly in strict SQL mode.
-13. **Data registry** `get()`, `set()`, `delete()` (including `delete([...])` with an array of keys) for `nsxTgSecret`, `nsxTgPendingErase` and `nsxTgHeightenedSince`; `get()` returns null for a missing key. Note whether `get()` costs a query per request. *(review L7)*
-14. **Uninstall** drops all three `xf_nsx_tg_*` tables and the registry keys, and leaves user group changes under `nsxTgQuarantine` in place.
+13. **Data registry** `get()`, `set()`, `delete()` for `nsxTgSecret` and `nsxTgHeightenedSince`; `get()` returns null for a missing key. Note whether `get()` costs a query per request. *(review L7)*
+14. **Uninstall** drops all five `xf_nsx_tg_*` tables (`user_state`, `counter`, `stat`, `erase`, `event`) and the registry keys, and leaves user group changes under `nsxTgQuarantine` in place.
 
 ## B. Where the check runs (most important)
 
 15. **`XF\Service\Thread\Replier`**: `protected function _save()`, protected `$thread` and `$post`, and `$this->post->User` loads the author. *(research: preparer `checkForSpam()` names were confirmed only from bug reports; TrustGuard hooks `_save()` so it runs for every member regardless of message count)*
 16. **Every reply path goes through that service**: full editor, quick reply, and the REST API if enabled.
-17. **`$post->message_state = 'moderated'` before `parent::_save()`** puts the reply in the approval queue, keeps counters right, and stops alerts for it.
+17. **`$post->message_state = 'moderated'` before `parent::_save()`** puts the reply in the approval queue, keeps counters right, and stops alerts for it. Only used when an opt-in action asks for it (approval queue, link hold, rate limit); the default settings never change a post's state.
 18. **`XF\Service\Thread\Creator`**: `_save()`, `$thread`, `$post`, `$this->thread->User`; `discussion_state = 'moderated'` before save gives a normal moderated thread.
 19. **`XF\Service\Post\Editor`**: `_save()`, `$post`, `isChanged('message')`, `getExistingValue('message')`, `isFirstPost()`, `$post->Thread`. For a flagged edit TrustGuard opens a transaction, sets the thread (first post) or the post (reply) to moderated, then calls `parent::_save()`. Check that nested transactions work (`beginTransaction()` inside XenForo's own), that `$thread->save(true, false)` is the right call inside a transaction, and that the edited first post never appears in a visible thread. *(review S04)*
 20. **`XF\Service\Conversation\Creator`**: `protected function _validate()` returning an error array, protected `$message` (`XF\Entity\ConversationMessage`, text in `message`) and `$recipients` (array of `XF\Entity\User`). If either is missing TrustGuard skips the check and logs "TrustGuard skipped a conversation check ..." once per request; look for that line in the server error log after sending a test conversation. *(review M10)*
@@ -50,7 +50,7 @@ Suggested order: install on a test board with debug mode on, work through sectio
 
 34. **DB adapter methods**: `fetchAll`, `fetchAllKeyed`, `fetchRow`, `fetchOne`, `fetchPairs`, `fetchAllColumn`, `insert($table, $row, $replace, $onDuplicate)`, `insertBulk(...)`, `update($table, $values, $where, $params)` (also with an array of params), `delete`, `emptyTable`, `query()->rowsAffected()`, `lastInsertId()`, `beginTransaction()/commit()/rollback()`.
 35. **Counter upsert** `hits = IF(first_seen = VALUES(first_seen), GREATEST(hits + 1, VALUES(hits)), VALUES(hits))` placed before the `first_seen` assignment evaluates against the stored row on MySQL and MariaDB. *(review L4)*
-36. **Binary parameters** (8-byte hashes, 4-byte members) bind correctly in `IN (...)` lists, `INSTR(members, ?)` and inserts. *(review S07)*
+36. **Binary parameters** (8-byte hashes and 8-byte members) bind correctly in `IN (...)` lists, keyset conditions (`counter_hash > ?`) and inserts. *(review S07, audit TG-AUD-07)*
 37. **`\XF::logException($e, false, $prefix)`** and **`\XF::logError($message)`** signatures; entries appear under Logs > Server error log. *(review M4)*
 
 ## E. Actions
@@ -65,18 +65,34 @@ Suggested order: install on a test board with debug mode on, work through sectio
 
 43. **Admin route** `trustguard` resolves to `NSX\TrustGuard\Admin\Controller\Review`; `admin.php?trustguard/` and `trustguard/clear` work.
 44. **Admin navigation** parent `logs` exists in both versions; the entry is hidden without the `nsxTrustGuard` admin permission.
-45. **Controller helpers**: `preDispatchController`, `assertAdminPermission`, `filterPage`, `filter([...])`, `assertValidPage`, `assertPostOnly`, `em()->findByIds`, `view`, `redirect`, `buildLink`, `notFound`.
-46. **CSRF**: a POST to `trustguard/clear` without `_xfToken` is rejected; `<xf:form>` adds the token. *(review S15)*
+45. **Controller helpers**: `preDispatchController`, `assertAdminPermission`, `filter([...])`, `assertPostOnly`, `assertValidCsrfToken($token)`, `em()->findByIds`, `view`, `redirect`, `buildLink`, `notFound`.
+46. **CSRF**: `actionClear()` calls `assertPostOnly()` and then `assertValidCsrfToken($this->filter('_xfToken', 'str'))`. Check the method name and signature on 2.2 and 2.3 (it may be `assertValidCsrfToken($token = null, $validityPeriod = 86400)`), that a POST without `_xfToken` or with a wrong one is refused, and that `<xf:form>` adds the token. *(review S15, audit TG-AUD-05)*
 47. **Escaping**: usernames and signal reasons render escaped in the review list and the alert email. *(review S15)*
-48. **Template syntax** in `nsx_tg_review_list`: inline `<xf:css>` block, `xf:datalist`/`xf:datarow`/`xf:cell`, `xf:form` inside a cell, `xf:pagenav` with `params`, `xf:date`, `link('users/edit', $user)`, `phrase('nsx_tg_period_' . $period)` string concatenation, ternaries in `class` attributes, `label--green`.
+48. **Template syntax** in `nsx_tg_review_list`: inline `<xf:css>` block, `xf:datalist`/`xf:datarow`/`xf:cell`, `xf:form` inside a cell, `xf:date`, `|number` filter, `link('users/edit', $user)`, `link('trustguard', null, {... 'before': $olderId})` for the keyset Older/Newer links, `phrase('nsx_tg_period_' . $period)` string concatenation, ternaries in `class` attributes, `blockMessage--warning`, `label--green`.
 49. **Cron entry** run-rules JSON and static `run()`.
-50. **`entity_post_delete`** listener with hint `XF\Entity\User` fires on user deletion; `$entity->getEntityId()` returns the user ID. *(review S07)*
+50. **`entity_post_delete`** listener with hint `XF\Entity\User` fires on user deletion; `$entity->getEntityId()` returns the user ID. The listener only inserts into `xf_nsx_tg_erase`; the next cron run removes the user's rows and their ID from shared counters (up to one second per run, the rest next hour). Delete a test user and check both tables after the cron. *(review S07, audit TG-AUD-06)*
 
 ## G. Behaviour to confirm by hand
 
 51. A text-only reply costs no extra queries (debug mode query list).
-52. A reply with one external link adds about seven to nine queries: registry secret, state read, counter read, change log, IP log, then the writes after save; quoted posts add one lookup.
+52. A reply with one external link adds about ten queries: registry secret, state read, counter read, change log, IP log, then one transaction after save (counter upsert, `INSERT IGNORE` + `SELECT ... FOR UPDATE` + `UPDATE` of the state row, hourly stat upsert, and the log row when logged); quoted posts add one lookup. A new conversation without links to fewer people than the fan-out count adds two (counter read and upsert) plus the registry read.
 53. Shadow mode never changes a post's state, never refuses a conversation and never sends mail.
 54. Staff posts are never moderated by TrustGuard.
 55. Members see only XenForo's normal approval notice or the neutral conversation message.
-56. Switching the preset to Heightened and waiting past "Switch Heightened off after" sets it back to Normal and writes a line to the server error log.
+56. With the default settings in Enforce mode no post is moderated, no conversation is refused and nobody is logged out; tier 2 items appear in the report queue and nothing else changes for the member.
+57. Switching the preset to Heightened and waiting past "Switch Heightened off after" sets it back to Normal and writes a line to the server error log.
+
+## H. Reports and the flag flow
+
+58. **`XF:Report\Creator` service.** `\XF::service('XF:Report\Creator', $contentType, $content)`, `setMessage($text)`, `validate(&$errors)`, `save()`, `sendNotifications()`. Check the constructor arguments and method names on 2.2 and 2.3, whether the service checks the reporter's permission to report (the reporter account may need it), and that a second report on content with an open report is added to that report as a comment instead of creating a new one.
+59. **Reporting as the reporter account.** `\XF::asVisitor($user, callable)` exists and makes the report appear from the account named in "Reporter account". Check what moderators see (reporter name, message with line breaks) and that the report triggers the usual moderator notifications.
+60. **Report content handlers.** Reports are filed on `XF:Post` (replies and edits; the first post for new threads via `XF:Thread` relation `FirstPost`) and `XF:ConversationMessage` (via `XF:ConversationMaster` relation `FirstMessage` for new conversations). `getEntityContentType()` returns `post` and `conversation_message`. Check that conversation messages can be reported on your board.
+61. **`xf_report` columns** `content_user_id`, `content_type`, `content_id`, `report_state` with values `open` and `assigned`, used to skip members who already have an open report. Check whether `content_user_id` is indexed; without an index this lookup scans the report table.
+62. **Reporter option validation.** `\XF::em()->findOne('XF:User', ['username' => $name])` finds the account, and a name that does not exist is refused when saving. With reports on, Enforce mode and no reporter account, nothing is reported and the review page and TrustGuard's option pages show a warning.
+63. **Report budget and cooldown.** With "Most automatic reports per hour" set to 1, a second qualifying item in the same clock hour is only logged (`report:budget` on the review page) and the review page shows the limit warning. Two items from the same member within 24 hours give one report.
+64. **Template modification** `nsx_tg_option_warnings` on the admin template `option_list` (`preg_replace` on `/\A/`) with `<xf:callback class="NSX\TrustGuard\Admin\Notice" method="getOptionWarnings" params="{{ [$group.group_id] }}" />`. Check the template name, that `$group` is available there, that XenForo allows a callback method starting with `get`, the callback signature `($contents, array $params, $templater)`, and that the returned HTML is output unescaped. If any of this differs, the warning still shows on the review page.
+65. **Degraded-mode counting.** Force an error (for example rename `xf_nsx_tg_counter` on a test board), post a link: the post goes through, the review page and TrustGuard's option pages show the "skipped N checks" warning, and the server error log has one TrustGuard entry for that hour. *(audit TG-AUD-02)*
+66. **`INSERT IGNORE ... rowsAffected()`** returns 1 for a new row and 0 for an existing one through XenForo's adapter (used for the once-per-hour log entry), and `UPDATE ... WHERE last_report_at <= ?` reports 1 or 0 affected rows (used for the report and alert cooldowns).
+67. **Transactions.** `Checker::commit()` runs `beginTransaction()`, the writes, `commit()` after `parent::_save()`; `UserStateStore::applyDelta()` begins its own (nested) transaction with `SELECT ... FOR UPDATE`. Check that XenForo's adapter nests these (only the outer commit is real), and that the state row lock is released at the outer commit. Two link posts sent at the same moment by one member must both be counted. *(audit TG-AUD-01)*
+68. **Keyset paging and capped count** on the review page: Older and Newer links walk the log without gaps or repeats; the counter shows "More than 10,000 events" on a large log. *(audit TG-AUD-09)*
+69. **Opt-in actions.** On a test board, set each "from" option in Flags & actions to a tier one at a time and check: approval queue, link hold (later link posts held for 24 hours), rate limit (a second link post within 10 minutes held), refused conversation (neutral message), logout and quarantine (needs a quarantine group).

@@ -1,6 +1,6 @@
 # Roadmap
 
-TrustGuard 0.1.0 ships 18 signals chosen for the two main problems: link spam and hijacked aged accounts. The design spec (`research/THREAT_MODEL_AND_SCORING_SPEC.md`) describes more. Each item below is an optional module. Adding one follows the same three steps as any signal (see README, "Adding or removing a signal"): one class in `Signal/`, one registry line, its settings in `Core\Settings::DEFAULTS` and `tools/options_spec.py`. The notes say where each one gets its data.
+TrustGuard 0.1.0 ships 18 signals chosen for the two main problems: link spam and hijacked aged accounts. The design spec (`research/THREAT_MODEL_AND_SCORING_SPEC.md`) describes more. Each item below is an optional module. Adding one follows the same three steps as any signal (see [docs/ADDING_A_CHECK.md](docs/ADDING_A_CHECK.md)): one class in `Signal/`, one registry line, its settings in `Core\Settings::DEFAULTS` and `tools/options_spec.py`. The notes say where each one gets its data.
 
 ## Login and session signals
 
@@ -52,7 +52,10 @@ These need a hook at login time and a short-lived "session risk" that is added t
 
 ## Features around the scorer
 
-- Daily shadow report: per signal, how often it fired and how often staff later approved or deleted the item. Needs the approval queue outcome joined back to the log.
+- Daily shadow report: per signal, how often it fired and how often staff later resolved or rejected the report about the item. Needs the report outcome joined back to the log.
+- Append to an open report: today a member with an open report on other content gets no new report until it is closed; adding a comment to that report (XenForo's report commenter service) would show moderators the new item too.
+- Exact hourly report budget: the budget is checked and counted in two statements, so two requests at the same moment can file one report over the limit.
+- Sliding report budget instead of clock hours.
 - Audit table for option changes, preset switches, automatic tier 3/4 actions and staff clears.
 - Moderator-facing review page with its own permission (`tgReview`), so moderators without ACP access can work the log.
 - Profile posts, signatures, resource fields and media comments through the same checker.

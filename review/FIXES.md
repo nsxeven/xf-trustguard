@@ -1,4 +1,6 @@
-# Fix round 1: review findings and what was done
+# Review findings and what was done
+
+## Round 1: code and security reviews
 
 Reviews: `review/CODE_REVIEW.md` (H1-H6, M1-M10, L1-L11, N1-N5) and `review/SECURITY_REVIEW.md` (S01-S15). All fixes are in commit `a09b5d4`. "Test" names a method in `tests/ReviewFindingsTest.php` unless another file is given; findings that only touch XenForo calls cannot run here and point to the `VERIFY.md` item that covers them.
 
@@ -86,3 +88,49 @@ Results after the fixes (php-wasm, not native PHP): `Tests: 102, passed: 102, fa
 - New options: Heightened auto-expiry (`heightenedExpiryHours`, 72), `crossAccountCap` (8), `allowRepeatFactor` (0.5), `logMinScore` (10).
 - Review page: time, member, where, score, tier badge, top three signals as chips, action text, clear button; tier and period filters; empty state; pagination.
 - Static previews with screenshots: `docs/preview/options.html`, `review.html`, `options.png`, `review.png`.
+
+## Round 2: independent audit and the flag-first change
+
+Source: `review/AUDIT_REPORT.md` (TG-AUD-01 to TG-AUD-09, audited at `4095952`), the benchmark in `docs/benchmark/BENCHMARK.md` (`cdcecb6`), and the maintainer's product decision that TrustGuard is a flag system: by default it only logs (tier 1) and files one report into XenForo's report queue (tier 2 and up, "high confidence" from tier 3), with every intrusive action opt-in and off.
+
+| Status | Count |
+|---|---|
+| Fixed | 8 |
+| Fixed as revised by the owner | 1 (TG-AUD-02) |
+| Deferred | 0 |
+| Disputed | 0 |
+| Total | 9 |
+
+| ID | Status | What changed (file) | Commit | Test |
+|---|---|---|---|---|
+| TG-AUD-01 | Fixed | State written as a delta merged under `SELECT ... FOR UPDATE` (`Core/StateMerge.php`, `Data/UserStateStore.php::applyDelta`); alert and report cooldowns claimed with one conditional `UPDATE`. | `46f02fc`, `e1e5440` | `AuditFindingsTest::testAud01*` |
+| TG-AUD-02 | Fixed as revised | Always fail-open (owner decision): content is never held because of an error. The round-1 fail-safe for deny-list hits and link holds (S09) was removed. Failures are counted per hour (`Data/Health.php`, `Data/Stats.php`), shown as a warning on the review page and the option pages, and logged once per hour. | `13a5ab9`, `1b24f6e` | `testAud02BrokenSignalIsSkippedAndNothingIsHeldBecauseOfIt`, `testTierRatesHintAndWarnings` |
+| TG-AUD-03 | Fixed | Lists match the exact host (`www.` ignored); `*.example.com` opts into subdomains (`Core/DomainLists.php`, `Core/Settings.php::domainEntry`, `Core/OptionRules.php`). | `bcb871f` | `testAud03*` |
+| TG-AUD-04 | Fixed | Allow list is a credit only: archive, suspicious-TLD and misspelled or homoglyph look-alike checks run on allow-listed hosts (`Signal/RiskyFile.php`, `Signal/RiskyHost.php`, `Signal/LookalikeDomain.php`). | `bcb871f` | `testAud04*` |
+| TG-AUD-05 | Fixed | Explicit `assertValidCsrfToken()` after `assertPostOnly()` (`Admin/Controller/Review.php`). | `1b24f6e` | VERIFY 46 |
+| TG-AUD-06 | Fixed | User deletion queues the user (`xf_nsx_tg_erase`); the cron cleans up within one second per run, shared rows in primary-key chunks (`Data/UserEraser.php`, `Data/CounterStore.php`, `Listener.php`, `Cron/Prune.php`). | `402463e` | VERIFY 50 |
+| TG-AUD-07 | Fixed | 8-byte member IDs (`Core/Hasher.php::memberHash`, `Core/CounterWindow.php`, `Core/StateRing.php`, `Setup.php`). | `7dda91b` | `testAud07MemberIdsAreEightBytes` |
+| TG-AUD-08 | Fixed | Country header empty by default, with a warning in its explain text (`tools/options_spec.py`). | `e1e5440` | `_data/phrases.xml` |
+| TG-AUD-09 | Fixed | Keyset paging and a count capped at 10,000 (`Data/EventLog.php`); retention capped at 365 days (`Core/Settings.php`). | `1b24f6e` | `testAud09*` |
+
+### Benchmark follow-ups
+
+| Item | What changed | Commit | Test |
+|---|---|---|---|
+| Prune scan | Short counters pruned with `kind IN (1,3,4,5,6,7)` instead of `kind <> 2`; each prune job has its own half-second budget and user state goes first, so a counter backlog cannot starve it (`Cron/Prune.php::jobs`, `Core/HistoryPlanner::SHORT_KINDS`). | `1a0e4b4` | `BenchmarkFollowUpTest::testPrune*`, `testShortKinds*` |
+| DM queries | A new conversation without links only updates the sender's fan-out counter (one read, one write) until the recipient count is reached (`Core/Engine.php::fanOutGate`, `Service/Checker.php`). | `1268913` | `testLinkFreeConversationsOnlyTouchTheFanOutCounter` |
+| Commits per check | Counter, state, stat and log writes of one check run in one transaction (`Service/Checker.php::commit`). | `91d068d` | VERIFY 67; benchmark |
+
+### Round-1 entries changed by this round
+
+- **S09** (deny list fail-closed): superseded by TG-AUD-02 as revised. Deny-list hits are still applied outside the signals, so a failing signal cannot hide them, and they raise the item to the report tier. If the whole check fails, nothing is held.
+- **H6, S03, S10**: still hold. Conversations without links to staff are never refused or reported; containment still runs before other actions and needs a quarantine group, and it is now off unless "Log out and quarantine from" is set.
+- **M3, L6**: the review page now also shows how many scored posts reached each tier, so the "Log items from" score and the tier scores can be tuned against a target flag rate.
+
+### Flag-first defaults (owner decision)
+
+- Tier 1 logs to the review page. Tier 2 files one report into XenForo's report queue as the configured reporter account, listing the score and the main reasons; tier 3 and 4 mark it "high confidence". At most one open report per member, one per member per 24 hours, and at most 20 automatic reports per hour (then items are only logged and the review page warns).
+- Staff alert email, approval queue, link hold, rate limit, refusing conversations, and logout plus quarantine are separate "from tier" options, all Off by default. TrustGuard never bans.
+- Shadow mode (the default) logs only; no reports are filed.
+- Tests: `tests/FlagLadderTest.php`.
+

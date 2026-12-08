@@ -1,162 +1,280 @@
-# TrustGuard for XenForo 2.2 / 2.3
+# TrustGuard for XenForo
 
-TrustGuard scores posts, edits and private conversations that contain external links, and holds the risky ones for staff review. It is aimed at one problem: old accounts with no two-step login that get taken over and used to post malware, phishing or ad-fraud links.
+Flags link spam from hijacked old accounts on XenForo 2.2 and 2.3, through the report queue your moderators already work.
 
-XenForo's built-in spam checks mostly look at new accounts (registration checks, and content checks for the first few messages). A hijacked account with years of history and hundreds of posts passes those. TrustGuard looks at what the account is doing now compared with what it normally does: sudden links after a long silence, the same link in many threads, new domains, link shorteners, look-alike domains, edits that add links to old posts, messages sent to many strangers.
+![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)
+![XenForo 2.2 | 2.3](https://img.shields.io/badge/XenForo-2.2%20%7C%202.3-1d3c66.svg)
+![PHP 7.2+](https://img.shields.io/badge/PHP-7.2%2B-777bb4.svg)
+![Status: beta, untested on live boards](https://img.shields.io/badge/status-beta%20%7C%20untested%20on%20live%20boards-orange.svg)
 
-It never bans anyone. The strongest automatic action is a reversible quarantine, and that is off by default.
+![The TrustGuard review page (static preview)](docs/preview/review.png)
 
-- Add-on ID: `NSX/TrustGuard`
-- Requires XenForo 2.2.0 or later and PHP 7.2 or later
-- Licence: MIT (see `LICENSE`)
-- Author: NSX Studios
+*The review page. Every screenshot here comes from the static preview in `docs/preview/`, not from a live board.*
 
-> Status: 0.1.0 has not yet been installed on a real XenForo board. The scoring logic is covered by unit tests and two independent reviews (`review/`), but the XenForo integration (class extensions, options, templates, tables) still needs checking on a test install. `VERIFY.md` lists every XenForo API and table name the add-on relies on and what to look for. `docs/preview/` has static mock-ups of the options and review pages.
+> **Status.** Version 0.1.0 has not been installed on a real XenForo board yet. The scoring code has 123 unit tests and has been through a code review, a security review and an independent audit (`review/`). The parts that talk to XenForo (class extensions, options, templates, tables) still need checking on a test install. [VERIFY.md](VERIFY.md) lists every XenForo call the add-on makes and what to look for. Please try it on a staging copy first.
 
-## Install
+## Contents
 
-1. Download `NSX-TrustGuard-0.1.0.zip` from `dist/` (or build it with `python tools/build_release.py`).
-2. In the admin control panel go to **Add-ons**, choose **Install/upgrade from archive** and select the zip. Or upload the contents of the zip's `upload/` folder to your forum root and install **TrustGuard** from the add-ons list.
-3. Give the **Use TrustGuard review page** admin permission to the administrators who will review events.
-4. Open **Setup > Options > TrustGuard 7. Trusted groups & exemptions** and choose your trusted groups (uploaders, developers, translators). Check **TrustGuard 8. Domain lists**. The mode is already **Shadow**.
+- [Why](#why)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Your first weeks in shadow mode](#your-first-weeks-in-shadow-mode)
+- [Configuration](#configuration)
+- [The review page](#the-review-page)
+- [Presets: Normal and Heightened](#presets-normal-and-heightened)
+- [Performance](#performance)
+- [Privacy and data](#privacy-and-data)
+- [FAQ and troubleshooting](#faq-and-troubleshooting)
+- [Roadmap](#roadmap), [Contributing](#contributing), [Security](#security), [Licence](#licence)
 
-Try it on a staging copy of the forum first if you have one.
+## Why
 
-## Start in shadow mode
+Most of XenForo's spam checks look at new accounts: CAPTCHA and blocklists at signup, and content checks on a member's first few messages. When someone takes over an account with years of history and hundreds of posts, none of those checks run again, so the account can post malware or phishing links like any trusted member. TrustGuard compares what the account does now with what it normally does.
 
-In Shadow mode every post with an external link is scored, and the notable ones are logged, but nothing is held, refused or changed. Leave it like that for one to two weeks:
+It is a flag system and a baseline safeguard, not a gatekeeper. It adds nothing to your moderators' workflow: members report posts, moderators work the report queue, and TrustGuard files a few reports of its own into that same queue when a post or account clearly looks like spam or a takeover. Everything else is only logged. [FINDINGS.md](FINDINGS.md) explains which XenForo protections apply to whom, with sources.
 
-- TrustGuard's per-user link history starts empty. During the first days many members get "new domain" and "first link" points simply because the add-on has not seen them post links yet. Shadow mode lets that history build up without bothering anyone.
-- Read the review page every day or two. Look for members who reached tier 1 or higher and should not have. Usually the fix is adding a domain to the allow list, adding a group to the trusted groups, or lowering one check's points.
-- When tier 1 and tier 2 events are nearly all genuine problems, switch the mode to **Enforce**. Leave tier 4 containment off until tier 3 rarely catches innocent members.
+## Features
 
-## Settings tour
+- Scores new replies, new threads, edits, new conversations and conversation replies that contain external links. Message count and account age exempt nobody.
+- 18 checks ("signals"), each in its own small class: unlisted, deny-listed and look-alike domains, link shorteners, raw IPs, punycode hosts, suspicious TLDs, executable and archive links, disguised links, the same link or post layout repeated, one domain spread over many threads, near-duplicate text, edits that add links to old posts, messages to many strangers, dormant accounts that start posting links, recent password or email changes, and new networks or countries.
+- A running score per member that halves every 24 hours, so slow campaigns still add up.
+- Four tiers. By default tier 1 is logged and tier 2 and up files one report into XenForo's report queue, with the score and the reasons in plain words. At most one open report per member, one per member per 24 hours, and 20 per hour in total.
+- Approval queue, link hold, link rate limit, refusing conversations, staff email, and logout plus quarantine group are opt-in per tier, all off by default. There is no ban step.
+- Shadow mode (log only, no reports) is the default.
+- Normal and Heightened presets. Heightened switches itself back to Normal after 72 hours.
+- Trusted groups (uploaders, developers) keep only 30% of their link and behaviour points. Exempt groups and staff are never actioned.
+- An admin review page that shows which checks fired for each member and why, and what share of scored posts reached each tier, so you can tune to a flag rate your team can handle.
+- Every weight, threshold and time window is an admin option with a plain label and its default.
+- Stores no message text and no IP addresses. URLs and domains are kept only as keyed hashes.
+- No network calls while a member is posting.
 
-Settings are split into ten option groups, listed together under Setup > Options in this order. Every option has a plain label with its unit (points, hours, days) and an explanation that ends with the default.
+## How it works
 
-1. **Status & mode**: Off / Shadow / Enforce, the Normal or Heightened preset, and how many hours Heightened stays on before the hourly cron switches it back (72 by default; 0 keeps it on).
-2. **Action thresholds**: the four tier scores and what each tier does, the link hold period, the staff alert email, and the switch for tier 4 containment.
-3. **Link checks**: points for unlisted and deny-listed domains, shorteners, raw IPs, non-Latin hosts, suspicious TLDs, executables, archives, disguised links, misleading link text, brand look-alikes and link-only posts.
-4. **Repeat & duplicate checks**: same link, same link from several accounts, same domain across threads, near-duplicate text, repeated layout, new domains, edits that add links.
-5. **Account & login checks**: young accounts, few messages, dormant accounts, recent password or email change, new network or country.
-6. **DM checks**: conversations started with many different people.
-7. **Trusted groups & exemptions**: trusted and exempt user groups (group pickers), the trusted multiplier, the quarantine group, staff logging.
-8. **Domain lists**: allow list, deny list, shorteners, suspicious TLDs, protected brand names. Lists are checked when saved (valid host names, at most 500 entries).
-9. **Data & privacy**: how long the review log and link history are kept, and the score from which items below tier 1 are logged.
-10. **Advanced**: caps, time windows, repeat counts, the Heightened values, forum multipliers, file extensions, the country header.
+```mermaid
+flowchart TD
+    A[Member submits a post, thread, edit or conversation] --> B{External link in it?<br/>Or a new conversation?}
+    B -- no --> Z[Saved as normal.<br/>No database work.]
+    B -- conversation without links --> Y[Fan-out counter only,<br/>full check from 5 recipients/hour]
+    B -- yes --> C[Link extraction<br/>URLs, bare hosts, disguised links,<br/>quotes of other members set aside]
+    C --> D[18 signals<br/>link, behaviour, account]
+    D --> E[Item score<br/>link and behaviour points x multipliers<br/>+ account points]
+    E --> F[Running score<br/>old score halved every 24 h<br/>+ half of this item]
+    F --> G[Decision score:<br/>the higher of the two]
+    G --> H{Tier ladder<br/>25 / 45 / 65 / 85}
+    H --> M{Mode}
+    M -- Shadow --> L[Logged with what would have happened.<br/>The post goes through.]
+    M -- Enforce --> T1[Tier 1: logged on the review page]
+    T1 --> T2[Tier 2: one report in the report queue]
+    T2 --> T3[Tier 3 and 4: report marked high confidence]
+    T3 -.-> O[Opt-in per tier, off by default:<br/>approval queue, link hold, rate limit,<br/>refuse conversation, staff email, quarantine]
+```
 
-Set any check's points to 0 to turn it off. Tier scores must rise from tier 1 to tier 4; the options page refuses anything else.
-
-### Action ladder
-
-| Tier | Default score | What happens in Enforce mode |
+| Tier | Default score | What happens in Enforce mode (defaults) |
 |---|---|---|
-| 0 | below 25 | Logged if it scored at least "Log items from" (10) |
-| 1 | 25 | Post or thread goes to the approval queue; a conversation is refused with a neutral message |
-| 2 | 45 | Also: every link post from this member is held for review for 24 hours |
-| 3 | 65 | Also: email alert to staff (at most one per member per 6 hours) |
-| 4 | 85 | Also, if containment is on and a quarantine group is chosen: log out on all devices and add the quarantine group |
+| 0 | below 25 | Nothing. Logged if a check added points and the item scored at least 10 |
+| 1 | 25 | Logged on the review page |
+| 2 | 45 | One report in XenForo's report queue, filed as your reporter account |
+| 3 | 65 | The report says "high confidence" |
+| 4 | 85 | Same as tier 3 |
 
-The score used is the higher of the item's own score and the member's running score, which halves every 24 hours. A link to a deny-listed domain always goes to review. Staff and exempt groups are never actioned. A conversation without links whose recipients are all staff is never refused, so a member who has just recovered their account can always report it. Members only see XenForo's normal "awaiting approval" notice or the neutral conversation message; scores and signal names are never shown to them.
+Two things raise an item to the report tier whatever the score: a link to a deny-listed domain and a post too large to check fully. If the hourly report limit is reached, further items are only logged and the review page says so. If TrustGuard itself fails, the post goes through as if TrustGuard were not installed; the failure is counted and shown on the review page and the option pages. A conversation with no links sent only to staff is never refused or reported, so a member who has just got their account back can always report it.
 
-## Presets
+[docs/HOW_SCORING_WORKS.md](docs/HOW_SCORING_WORKS.md) explains the maths with a worked example and lists every signal.
 
-- **Normal**: the values in the option groups.
-- **Heightened**: for an active spam wave. Uses the Heightened thresholds (18 / 35 / 50 / 70), multiplies signal points and caps by 1.5, lowers every repeat count by one, keeps scores for 72 hours instead of 24 and uses a milder trusted-group discount. It switches itself back to Normal after the configured number of hours.
+## Requirements
 
-## Review page
+- XenForo 2.2.0 or later (2.3 is the main target).
+- PHP 7.2 or later. The tests have run on native PHP 7.4 and 8.3 and on 8.4 in php-wasm. For 7.2 and 7.3 only a syntax scan has been done.
+- MySQL or MariaDB, as XenForo itself needs.
+- Optional: the PHP `intl` extension. Without it TrustGuard uses its own punycode code.
 
-**Logs > TrustGuard review** is a table of scored items, newest first: time, member, where it was posted, score (item and running), tier, the three strongest signals as coloured chips (hover for the reason, for example "Inactive for 412 days before this visit"), what was done, and a **Clear user** button. Filters: tier (default tier 1 and up), period (24 hours, 7 days, 30 days, everything kept) and whether to include cleared items. Pages hold 50 rows.
+## Quick start
 
-**Clear user** marks all of that member's open events as reviewed, resets their score and link hold, removes the quarantine group if TrustGuard added it, and halves their scores for the next 7 days. It does not approve or delete the content; do that in the approval queue as usual. The button sends a POST with XenForo's CSRF token.
+1. Download `NSX-TrustGuard-0.1.0.zip` from the Releases page, or build it yourself with `python tools/build_release.py` (it lands in `dist/`).
+2. In the admin control panel go to *Add-ons*, choose *Install/upgrade from archive* and pick the zip. Or upload the contents of the zip's `upload/` folder to your forum root and install *TrustGuard* from the add-on list.
+3. Under *Users > Administrators*, give the *Use TrustGuard review page* permission to the admins who will read the log.
+4. Open *Setup > Options > TrustGuard 1. Status & mode*. It should say *Shadow (log only)*. Leave it there for now.
 
-## Signals in 0.1.0
+   ![Status & mode options](docs/img/options-01-status.png)
 
-| Signal | Group | What it looks at |
+5. Register a plain member account for the reports, for example "TrustGuard", and enter it as *Reporter account* in *TrustGuard 2. Flags & actions*.
+6. In *TrustGuard 7. Trusted groups & exemptions*, pick the groups that post many links for good reasons (uploaders, developers, translators). Then look over the allow list in *TrustGuard 8. Domain lists* and add the file hosts your members use.
+
+   ![Trusted groups & exemptions](docs/img/options-07-trust.png)
+
+Events now appear under *Logs > TrustGuard review*. [docs/INSTALL.md](docs/INSTALL.md) has the same steps in more detail, with upgrading and uninstalling.
+
+## Your first weeks in shadow mode
+
+In shadow mode every post with an external link is scored and the notable ones are logged. No report is filed, nothing is held, refused or changed, and no email is sent.
+
+- Days 1 to 3: TrustGuard starts with no link history, so many members get "domain new to this user" and "first external link seen" points the first time it sees them post a link. Expect noise and don't tune yet.
+- Days 3 to 14: read the review page once a day. The panel at the top shows what share of scored posts reached each tier. Tier 2 and up is what would become reports: for each of those, ask whether a moderator would act on the report. If not, look at the signal chips. Most false alarms go away when you add a domain to the allow list, add a group to the trusted groups, or lower one check's points.
+- When nearly every tier 2 item is worth a report and the rate is one your team can absorb, switch the mode to *Enforce*. With the defaults that only turns on reports. Leave the opt-in actions off until the reports are reliably right.
+
+[docs/ROLLOUT.md](docs/ROLLOUT.md) has a day-by-day checklist, including when to use Heightened during a spam wave.
+
+## Configuration
+
+The settings are in ten option groups under *Setup > Options*, in this order. Every option has a plain label with its unit (points, hours, days), and its explanation ends with the default. Set any check's points to 0 to turn it off.
+
+| # | Group | What is in it |
 |---|---|---|
-| Deny-listed domain | link | Admin deny list; always sent to review |
-| Domain not on the allow list | link | Points per unlisted domain, credit per allow-listed one |
-| Risky host | link | Shorteners, raw IP addresses, punycode or non-Latin hosts, suspicious TLDs |
-| Executable or archive link | link | `.exe`, `.scr`, `.apk` and similar; archives on unlisted hosts |
-| Disguised link | link | `hxxp`, `[.]`, `[:]`, `user@host`, invisible characters, link text showing another domain |
-| Look-alike domain | link | Hosts imitating protected brands (`f95z0ne-login.com`, Cyrillic letters, `pixeldrian`) |
-| Many links or link-only post | link | Many domains in one post, a post that is little more than a link, posts too large to check |
-| Same link repeated | behaviour | One URL several times from one member, or from several accounts |
-| Same domain across threads | behaviour | One domain (or one allow-listed URL) spread over several threads or conversations |
-| Near-duplicate text | behaviour | 64-bit SimHash against the member's recent posts |
-| Same post layout | behaviour | A structured template repeated by one member or several accounts |
-| Domain new to this user | behaviour | Domains the member has not linked before, and a first-ever link |
-| Edit added a link | behaviour | Links added by an edit; doubled for old posts |
-| Messages to many recipients | behaviour | New conversations with many different people in an hour |
-| New account or few messages | account | Young accounts and low message counts |
-| Dormant account posting links | account | Links after 180+ days of inactivity |
-| Recent password or email change | account | Changes shortly before posting links |
-| New network or country | account | IP range not in the member's IP log before their previous visit; optional country header |
+| 1 | Status & mode | Off, Shadow or Enforce; Normal or Heightened; when Heightened turns itself off |
+| 2 | Flags & actions | The four tier scores, the reporter account, the hourly report limit, and the opt-in actions with the tier each starts at |
+| 3 | Link checks | Points for what links look like: unlisted, deny-listed, shortener, raw IP, look-alike, executable and so on |
+| 4 | Repeat & duplicate checks | Same link, same domain across threads, near-duplicate text, same layout, new domains, edits that add links |
+| 5 | Account & login checks | Young accounts, few messages, dormant accounts, recent password or email change, new network or country |
+| 6 | DM checks | Conversations started with many people in an hour |
+| 7 | Trusted groups & exemptions | Trusted groups and their multiplier, exempt groups, quarantine group, staff logging |
+| 8 | Domain lists | Allow list, deny list, shorteners, suspicious TLDs, protected brand names |
+| 9 | Data & privacy | How long the log and link history are kept, and the lowest score that gets logged |
+| 10 | Advanced | Caps, time windows, repeat counts, Heightened values, forum multipliers, file extensions, country header |
 
-How the groups combine:
+![Flags & actions](docs/img/options-02-thresholds.png)
 
-- Link and behaviour points are reduced for trusted groups, for replies in a member's own thread and by forum multipliers. Account points are never reduced for trusted groups, because a hijacked trusted account does the most damage.
-- Account points only count on items with an external link or on mass messages.
-- Points that come only from other accounts' posts (a link or layout several accounts used) are capped at 8 unless the member shows risk of their own, so nobody can raise another member's score by seeding a link first.
-- Allow-listed hosts get a small credit, but repeats of the same file link on them still count at half weight, because file hosts can carry malware too.
+The settings most boards will touch:
 
-What is read from a post:
+| Setting | Group | Default | Notes |
+|---|---|---|---|
+| Mode | 1 | Shadow | Switch to Enforce after one or two weeks |
+| Preset | 1 | Normal | Heightened for spam waves |
+| Switch Heightened off after | 1 | 72 hours | 0 keeps it on |
+| Tier 1 / 2 / 3 / 4 | 2 | 25 / 45 / 65 / 85 points | Must rise from tier 1 to tier 4; the options page refuses anything else |
+| File a report from | 2 | Tier 2 | Off means the review page only |
+| Reporter account | 2 | empty | Reports are filed as this member. Without it nothing is reported and the review page warns |
+| Most automatic reports per hour | 2 | 20 | Past this, items are only logged |
+| Email staff, approval queue, hold links, rate limit, refuse conversations, log out and quarantine | 2 | Off | Each can start at a tier you pick |
+| Trusted user groups | 7 | none | Their link and behaviour points are multiplied by 0.3 |
+| Exempt user groups | 7 | none | Never actioned. Staff are always exempt |
+| Allow list | 8 | 18 file and store hosts | mega.nz, pixeldrain.com, gofile.io, patreon.com, github.com and others |
+| Deny list | 8 | empty | Any non-staff link to these is raised to the report tier. `*.example.com` includes subdomains |
+| Protected brand names | 10 | 8 names | f95zone, patreon, subscribestar, discord, steam, mega, pixeldrain, gofile. Put your own forum's name here |
+| Keep the review log for | 9 | 90 days | |
+| Log items from | 9 | 10 points | Items below tier 1 are logged only from this score |
 
-- Full URLs, `www.` hosts, hosts with a path, and bare host names on common TLDs (`evil.top`). Unicode and punycode forms of a host are treated as the same host, in links and in the lists.
-- Quotes from another member's post are ignored when the quoted post exists, was written by someone else and contains the link, so quoting spam to warn others costs nothing. Any other `[QUOTE]` content counts as written by the poster. Deny-listed links are reviewed even inside a genuine quote.
-- Up to 128 KB of each message is scanned. If the rest of a longer message looks like it holds a link, the item goes to review.
+[docs/CONFIGURATION.md](docs/CONFIGURATION.md) walks through all ten groups with a screenshot of each.
 
-Only the sender of a conversation is scored, never the recipients. Posts without external links are not scored at all.
+## The review page
 
-## Adding or removing a signal
+*Logs > TrustGuard review* lists scored items, newest first. Above the list, a panel shows how many scored items reached each tier in the last 24 hours and 7 days (counts and percentages), how many reports were filed, and a short tuning hint. Warnings appear above it when the hourly report limit was reached, when checks were skipped because of errors, or when reports are on without a reporter account.
 
-1. Create one class in `src/addons/NSX/TrustGuard/Signal/` that implements `Core\SignalInterface`: `id()`, `label()`, `group()` and `evaluate(Context $context)`, which returns a `Hit` (points and a short reason) or `null`. Copy a small signal such as `DormantBurst.php` as a starting point.
-2. Add one line for it in `Signal/Registry.php`.
-3. Add its settings to `Core\Settings::DEFAULTS` and its labels to `tools/options_spec.py`, then run `python tools/build_data.py`.
+Each row shows:
 
-To remove a signal, delete its line from the registry (and optionally its class and settings). To switch one off without code changes, set its points to 0 in the options.
+- when it happened, the member, and where (post, thread or conversation);
+- the item score and the member's running score;
+- the tier, as a coloured number;
+- the three strongest signals as chips with their points (hover a chip for the reason, for example "Inactive for 412 days before this visit");
+- what was done: reported, not reported and why (open report, cooldown, hourly limit), any opt-in action, or "logged only" in shadow mode;
+- a *Clear user* button.
 
-If a signal needs data that is not in `Core\Context` yet, add a field there and fill it in `Core\Engine` or `Core\HistoryPlanner` (pure logic), or `Data\AccountHistory` plus `Core\AccountFacts` (XenForo records). `ROADMAP.md` describes the signals from the design spec that are not in 0.1.0 and where each would get its data.
+Filters at the top: tier (default *Tier 1 and up*), period (24 hours, 7 days, 30 days, everything kept) and *Include cleared*. Pages hold 50 rows, with Newer and Older links.
+
+*Clear user* marks the member's open events as reviewed, resets their running score, link hold and rate limit, removes the quarantine group if TrustGuard added it, and halves their scores for the next 7 days. It does not close reports or approve posts. Do that in the report queue or approval queue as usual.
+
+Members never see scores, signal names or reports. With the defaults they see nothing at all. If you turn on opt-in actions they see XenForo's normal "awaiting approval" notice, or "Your message could not be sent right now" when a conversation is refused.
+
+## Presets: Normal and Heightened
+
+Switch to Heightened during an active spam wave. It switches back by itself after the hours set in group 1.
+
+| | Normal | Heightened |
+|---|---|---|
+| Tier 1 (log) | 25 | 18 |
+| Tier 2 (report) | 45 | 35 |
+| Tier 3 (high confidence) | 65 | 50 |
+| Tier 4 | 85 | 70 |
+| Signal points and caps | as set | x 1.5 (deny list, allow-list credit and the cross-account cap stay as they are) |
+| Allow-list credit per domain | 5 | 3 |
+| Repeat counts (same link, layout, spread, recipients, domains per post) | as set | one lower, never below 2 |
+| Running score half-life | 24 hours | 72 hours |
+| Trusted multiplier | 0.3 | 0.5 |
+| Near-duplicate closeness | 3 bits | 4 bits |
+
+The Heightened values live in group 10 (Advanced).
 
 ## Performance
 
-- Posts without external links leave before any database work (one options read, one bounded regex pass).
-- For a link post: the secret (data registry), one primary-key read of the member's state row, one query for the history counters, one on the change log and one on the IP log, all indexed; a quoted post adds one lookup. Then one upsert of the state, one multi-row upsert of the counters and, for notable items, one log insert.
-- No network calls during posting: no DNS, no URL expansion, no GeoIP. The staff email is queued.
-- Input is bounded: 128 KB of text, 400 regex matches and 50 links per message, and length limits inside the BBCode patterns.
-- An hourly cron removes expired rows in batches of 5,000, stopping after about two seconds.
+<!-- BENCH -->
+> **Placeholder.** Numbers from the sandbox benchmark go here. The full report will be [docs/benchmark/BENCHMARK.md](docs/benchmark/BENCHMARK.md).
+<!-- /BENCH -->
 
-Scoring is fail-open: if anything in TrustGuard throws, the post goes through and the error appears in XenForo's server error log. A signal that fails is skipped and reported once per request. Two rules stay in force in Enforce mode even then: deny-listed links, and link posts from a member whose link hold is running, still go to review.
+What the code does, whatever the numbers turn out to be:
 
-## Privacy
+- A post without external links returns before any database work: one options read and one bounded regex pass.
+- A post with a link reads the per-install secret, the member's state row (by primary key), the history counters (one query), the change log and the IP log, all through indexes. A quoted post adds one lookup. After save it writes the counters (one multi-row upsert), merges the state row under a row lock, bumps the hourly tier count and, for notable items, adds one log row, all in one transaction. [VERIFY.md](VERIFY.md) item 52 asks you to confirm the query count on a live board.
+- A new conversation without links to fewer than 5 people in an hour only reads and writes the sender's fan-out counter.
+- Reports are only filed for tier 2 and up, at most 20 per hour by default.
+- No DNS, URL expansion or GeoIP during posting. The optional staff email goes through XenForo's mail queue.
+- Input is bounded: 128 KB of text, 400 regex matches and 50 links per message.
+- An hourly cron deletes expired rows in batches of 5,000 through indexes, with its own time budget for each table, and works through deleted members for up to one second.
 
-- No message text is stored. URLs, domains, post layouts, conversation recipients and countries are stored only as keyed HMAC-SHA256 hashes, truncated to 8 or 4 bytes, using a secret generated at install. If the secret goes missing, a new one is created, the old hashes are deleted and an error is logged.
-- No IP addresses are stored by TrustGuard. The new-network check reads XenForo's existing IP log and compares address ranges in memory.
-- The review log stores signal names, points, short reasons (numbers and brand names only), scores and content IDs.
-- Log rows are kept for 90 days and link history for 90 days by default. When a member is deleted, everything TrustGuard holds about them is deleted too, including their hashed ID inside shared counters; failed cleanups are retried by the hourly cron.
+## Privacy and data
+
+- No message text is stored.
+- URLs, domains, post layouts, conversation recipients and countries are stored only as HMAC-SHA256 hashes, cut to 8 bytes (4 for country codes), keyed with a secret made at install. If the secret goes missing, TrustGuard makes a new one, deletes the old hashes and logs an error.
+- TrustGuard stores no IP addresses. The new-network check reads XenForo's own IP log and compares address ranges in memory.
+- The review log keeps signal names, points, short reasons (numbers and brand names only), scores and content IDs.
+- The log and the link history are kept for 90 days by default, and never more than 365 days.
+- When a member is deleted, everything TrustGuard holds about them goes too, including their hashed ID inside shared counters. The hourly cron does this, a bounded amount per run.
+- Reports TrustGuard files are ordinary XenForo reports: they hold the score and the reasons, never the URLs.
 - You may want to mention this processing (abuse prevention, legitimate interest) in your privacy policy.
 
-## Tests
+## FAQ and troubleshooting
 
-The scoring logic (link extraction, URL and host normalisation, punycode, fingerprints, signals, scorer, decay, action ladder, account facts, option checks, review-row formatting) has no XenForo dependency and is covered by tests in `tests/`: the "must catch" and "must not catch" cases from the design spec, and one regression test per finding from the two reviews (`tests/ReviewFindingsTest.php`).
+**Will this flood my moderators?**
+It should not, and you control it. In shadow mode (the default) it files no reports at all, and you can watch the tier panel for as long as you like before switching. In Enforce mode only tier 2 and up becomes a report, a member with an open report gets no second one, a member gets at most one per 24 hours, and the whole board gets at most 20 per hour (*Most automatic reports per hour*). Past the limit items are only logged and the review page shows a warning. If the reports are not worth acting on, raise the tier 2 score until they are; nothing else changes for your moderators.
 
-```
-php tests/run.php
-```
+**It flagged a legit uploader. What do I change?**
+Open the review page and look at the chips on their row. If the points come from link and behaviour checks (unlisted domain, same link repeated, domain spread), add their group to *Trusted user groups*, which keeps 30% of those points, and add their file hosts to the allow list. Then press *Clear user* and close the report as usual. Archive links on file hosts still score a little even when the host is allow-listed, but a single one from an ordinary aged account stays far below the report tier. If account checks fired (dormant, password changed, new network), something about the account itself changed. Trusted status never reduces account points, because a hijacked trusted account does the most damage. Check with the member before you clear them.
 
-With PHPUnit installed you can also run `phpunit --bootstrap tests/bootstrap.php tests`. On a machine without PHP, `tools/phpwasm/` runs the same tests and `php -l` inside php-wasm (`npm install`, then `npm test` and `npm run lint`).
+**How do I exempt a group completely?**
+Add it to *Exempt user groups* in group 7. Exempt members and staff are never actioned. They are not scored at all unless you turn on *Log staff posts*, which logs them without acting.
 
-`python tools/check_php72.py` scans for syntax newer than PHP 7.2.
+**Nothing gets flagged.**
+Check these in order. The mode is not *Off*, and for reports it is *Enforce* with a *Reporter account* set. The review page shows *Tier 1 and up* and the last 7 days by default, so pick *All (including logged)*. Only posts with external links are scored, and links to your own forum count as internal. Items below tier 1 are logged only if a check added points and the score reached *Log items from* (10). Staff posts are skipped. Last, look in *Logs > Server error log* for lines starting with "TrustGuard".
 
-## Building
+**Conversation checks show nothing.**
+Only the sender is scored, never the recipients. A new conversation with a link is scored; one without links only adds its recipients to the sender's counter until they reach the recipient count (5 different people in an hour by default), and from then on it is scored too. Replies are scored only when they contain a link. If XenForo's conversation service on your version is not what TrustGuard expects, it skips the check and counts it as a failed check (see the warning on the review page). See [VERIFY.md](VERIFY.md) items 20 to 23.
 
-```
-python tools/build_data.py      # regenerate _data/*.xml from Settings and tools/options_spec.py
-python tools/build_preview.py   # regenerate docs/preview/*.html
-uv run --with playwright python tools/screenshot_preview.py [chrome.exe]   # PNG screenshots of the preview
-python tools/build_release.py   # write dist/NSX-TrustGuard-<version>.zip
-```
+**A member says their post is stuck "awaiting approval".**
+With the default settings TrustGuard never holds posts, so look elsewhere first. If you turned on the approval queue, link hold or rate limit, approve it in XenForo's approval queue; *Clear user* on the review page ends a running hold or rate limit.
 
-## Uninstalling
+**Members on mobile keep getting "new network" points.**
+Mobile networks change address ranges often, so that check is only worth 6 points. Lower it or set it to 0 in group 5 if it still causes noise.
 
-Uninstalling drops TrustGuard's three tables, its secret and its registry keys. Quarantine group memberships that TrustGuard added are left in place so staff can review them; they are recorded as user group changes under the key `nsxTgQuarantine`.
+**Can it ban someone by mistake?**
+No. There is no ban step, and by default TrustGuard only reports. The strongest opt-in action is logout on all devices plus a quarantine group. It is off by default and needs a quarantine group you create. *Clear user* removes the group again. Whether the logout really ends every session is still on the [VERIFY.md](VERIFY.md) list (item 40).
+
+**Does it send data anywhere?**
+No. TrustGuard makes no network calls. Reports stay on your board; the only outgoing message is the optional staff email, sent through XenForo's mail queue.
+
+**I turned on Heightened and forgot about it.**
+The hourly cron switches it back to Normal after 72 hours by default and writes a line to the server error log. Set *Switch Heightened off after* to 0 if you want it to stay on.
+
+**How do I uninstall?**
+Uninstall it from the add-on list as usual. TrustGuard drops its five tables, its secret and its registry keys. Reports it filed stay in the report queue. Quarantine group memberships it added stay in place so staff can review them; they are stored as user group changes under the key `nsxTgQuarantine`. Clear those members first if you want them gone.
+
+## Roadmap
+
+[ROADMAP.md](ROADMAP.md) lists the checks from the design spec that are not in 0.1.0 (login-time signals, link velocity, signature links, open redirects and more) and where each would get its data. Adding one takes three steps: [docs/ADDING_A_CHECK.md](docs/ADDING_A_CHECK.md).
+
+## Contributing
+
+Bug reports, false-positive reports and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. If you have run TrustGuard on a real 2.2 or 2.3 board, results against [VERIFY.md](VERIFY.md) help more than anything else.
+
+Run the tests with `php tests/run.php`. Without PHP, use `tools/phpwasm/` (`npm install`, then `npm test`).
+
+## Security
+
+Please don't report vulnerabilities in public issues. See [SECURITY.md](SECURITY.md).
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
+
+## Credits
+
+Made by NSX Studios. The design draws on XenForo's public documentation and the research in `research/`. The README layout follows the projects listed in [docs/README_STUDY.md](docs/README_STUDY.md).
