@@ -34,7 +34,7 @@ The documentation doesn't mention a built-in email for logins from a new device,
 
 ### 1. Things core XenForo can do today
 
-- Require 2FA for groups that matter. "Require two-step verification" is a user group permission. The docs show it for moderator and admin groups, so it can also be set for groups like uploaders or developers. Expect some support load from people who lose their device.[^3][^6]
+- Optional, for staff only: "Require two-step verification" is a user group permission, so it can be required for moderator and admin groups, whose accounts can do the most damage. Forcing it on every member adds friction many don't want, and it doesn't stop attackers registering accounts now and letting them age, so this write-up treats link checking as the main fix.[^3][^6]
 - Raise the spam-check message threshold, so the content checks cover more of each user's history. Check the option name and default on your build first.[^1]
 - Make old accounts cleanable. Set the spam cleaner criteria to zero so moderators can clean veteran accounts in one go.[^4]
 - Use moderation permissions or per-forum rules to queue posts where external links rarely belong, since I couldn't confirm a core link-limit option.[^6][^24]
@@ -61,12 +61,12 @@ It has not been tested on a real XenForo install, because I don't have a license
 ### 3. Advice for members
 
 - Use a unique password for F95zone. If the same password was used on a site that leaked, anyone with that list can log in here too, and the failed-login limits never trigger.[^3]
-- Turn on two-step verification.[^3]
+- Turn on two-step verification if you want your account protected (optional).[^3]
 - Use an email address you actually keep. If the account email is a burner, whoever controls that inbox can reset the password, and staff can't use it to give the account back.
 
 ## Limits
 
-- None of this stops a stolen password on day one. The add-on reacts to what the account does after login, and 2FA is still the main defence.
+- None of this stops a stolen password on day one. The add-on reacts to what the account does after login: if a taken-over account starts posting malicious links, those links get flagged. Members who want their account itself protected can turn on 2FA.
 - Scoring will flag some legitimate users, especially uploaders who post many mirror links. That is why shadow mode, trusted groups and staff review come first, and why it only reports instead of acting on its own.
 - With the default "links only" scope, text-only spam isn't scored at all. That's on purpose, to keep the cost per post at zero for the bulk of posts.
 - Some option names, defaults and hooks above need to be checked on your XenForo version before anyone relies on them.
