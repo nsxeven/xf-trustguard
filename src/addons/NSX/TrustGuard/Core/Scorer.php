@@ -12,6 +12,9 @@
  *             + account hits                      never reduced for trusted groups
  *   item      = item x dampener (after a staff clear), clamped to 0..150
  *
+ * Each hit is first multiplied by its check's strength (Off skips the
+ * signal, Low 0.5, Medium 1, High 1.5; see Settings::strength()).
+ *
  * A signal that throws is skipped and reported in ScoreResult::$errors (the
  * checker logs them), so one broken signal never blocks posting.
  */
@@ -44,6 +47,10 @@ class Scorer
         $crossAccount = 0.0;
 
         foreach ($this->signals as $signal) {
+            $strength = $context->settings->strength($signal->group(), $signal->id());
+            if ($strength <= 0) {
+                continue;
+            }
             try {
                 $hit = $signal->evaluate($context);
             } catch (\Throwable $e) {
@@ -52,6 +59,10 @@ class Scorer
             }
             if (!$hit) {
                 continue;
+            }
+            if ($strength != 1.0) {
+                $hit->points = round($hit->points * $strength, 1);
+                $hit->crossAccountPoints = round($hit->crossAccountPoints * $strength, 1);
             }
             $result->hits[$signal->id()] = $hit;
             $sums[$signal->group()] += $hit->points;

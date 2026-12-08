@@ -1,11 +1,11 @@
 <?php
 /**
- * Automatic end of the Heightened preset.
+ * Automatic end of the High threat level.
  *
- * Cron\Prune calls step() every hour with the current preset and the time
- * Heightened was first seen switched on. When "heightenedExpiryHours" have
- * passed, the cron switches the preset back to Normal. 0 hours keeps
- * Heightened on until an admin changes it.
+ * Cron\Prune calls step() every hour with the current threat level and the
+ * time High was first seen switched on. When "highExpiryHours" have passed,
+ * the cron sets the threat level back to Normal. 0 hours keeps High on
+ * until an admin changes it.
  */
 
 namespace NSX\TrustGuard\Core;
@@ -13,12 +13,13 @@ namespace NSX\TrustGuard\Core;
 class PresetClock
 {
     /**
-     * @param int $since When Heightened was first seen on (0 = not tracked yet).
+     * @param string $preset Threat level (Settings::THREAT_*).
+     * @param int    $since  When High was first seen on (0 = not tracked yet).
      * @return array ['since' => int, 'expire' => bool]
      */
     public static function step($preset, $since, $now, $expiryHours)
     {
-        if ($preset !== Settings::PRESET_HEIGHTENED) {
+        if ($preset !== Settings::THREAT_HIGH) {
             return ['since' => 0, 'expire' => false];
         }
         if ($since <= 0) {

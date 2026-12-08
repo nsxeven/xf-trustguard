@@ -2,7 +2,7 @@
 /**
  * Hourly cron (entry "nsxTgPrune" in _data/cron.xml).
  *
- *   1. Switch Heightened back to Normal once its expiry time has passed.
+ *   1. Set the High threat level back to Normal once its expiry time has passed.
  *   2. Clean up after deleted users (queue in xf_nsx_tg_erase), for up to
  *      one second; the rest continues next hour.
  *   3. Delete expired rows in batches of 5,000. Each job has its own time
@@ -40,7 +40,7 @@ class Prune
         $settings = SettingsLoader::load();
         $now = \XF::$time;
 
-        self::expireHeightened($settings, $now);
+        self::expireHighThreat($settings, $now);
         (new UserEraser())->processQueue(microtime(true) + self::ERASE_TIME_LIMIT);
 
         foreach (self::jobs($settings, $now) as $job) {
@@ -69,15 +69,14 @@ class Prune
         ];
     }
 
-    private static function expireHeightened(Settings $settings, $now)
+    private static function expireHighThreat(Settings $settings, $now)
     {
         $registry = \XF::registry();
-        $preset = $settings->isHeightened() ? Settings::PRESET_HEIGHTENED : Settings::PRESET_NORMAL;
-        $step = PresetClock::step($preset, (int) $registry->get(self::HEIGHTENED_SINCE_KEY), $now, $settings->int('heightenedExpiryHours'));
+        $step = PresetClock::step($settings->threatLevel(), (int) $registry->get(self::HEIGHTENED_SINCE_KEY), $now, $settings->int('highExpiryHours'));
 
         if ($step['expire']) {
-            \XF::repository('XF:Option')->updateOption(SettingsLoader::optionId('preset'), Settings::PRESET_NORMAL);
-            \XF::logError('TrustGuard switched the Heightened preset back to Normal after its expiry time.');
+            \XF::repository('XF:Option')->updateOption(SettingsLoader::optionId('threatLevel'), Settings::THREAT_NORMAL);
+            \XF::logError('TrustGuard set the threat level from High back to Normal after its expiry time.');
         }
         $registry->set(self::HEIGHTENED_SINCE_KEY, $step['since']);
     }

@@ -5,6 +5,7 @@ namespace NSX\TrustGuard\Tests;
 use NSX\TrustGuard\Core\ActionLadder;
 use NSX\TrustGuard\Core\Context;
 use NSX\TrustGuard\Core\ExtractResult;
+use NSX\TrustGuard\Core\Scale;
 use NSX\TrustGuard\Core\Scorer;
 use NSX\TrustGuard\Core\Settings;
 use NSX\TrustGuard\Core\SignalInterface;
@@ -82,32 +83,56 @@ class ScorerTest extends TestCase
         $this->assertEqualsWithDelta(20 + 15, UserScore::add(40, 0, 24 * 3600, 30, $settings), 0.01);
     }
 
-    public function testTiersNormalAndHeightened()
+    public function testScaleMapsPointsToZeroToHundred()
     {
+        $this->assertSame(0, Scale::of(-5));
+        $this->assertSame(16, Scale::of(10));
+        $this->assertSame(40, Scale::of(25));
+        $this->assertSame(70, Scale::of(43.75));
+        $this->assertSame(100, Scale::of(62.5));
+        $this->assertSame(100, Scale::of(150), 'capped at 100');
+    }
+
+    public function testLevelsForEachThreatLevel()
+    {
+        $this->assertSame([40, 70, 90], (new Settings())->lines());
+        $this->assertSame([50, 85, 95], (new Settings(['threatLevel' => 'low']))->lines());
+        $this->assertSame([30, 55, 80], (new Settings(['threatLevel' => 'high']))->lines());
+        $this->assertSame([40, 70, 90], (new Settings(['threatLevel' => 'bogus']))->lines());
+
         $normal = new ActionLadder(new Settings());
-        $this->assertSame(0, $normal->tierFor(24.9));
-        $this->assertSame(1, $normal->tierFor(25));
-        $this->assertSame(2, $normal->tierFor(45));
-        $this->assertSame(3, $normal->tierFor(65));
-        $this->assertSame(4, $normal->tierFor(85));
+        $this->assertSame(0, $normal->tierFor(24.6), 'score 39: OK');
+        $this->assertSame(1, $normal->tierFor(25), 'score 40: Watch');
+        $this->assertSame(1, $normal->tierFor(43.4), 'score 69: Watch');
+        $this->assertSame(2, $normal->tierFor(43.75), 'score 70: Report');
+        $this->assertSame(3, $normal->tierFor(56.25), 'score 90: Very high');
+        $this->assertSame(3, $normal->tierFor(150));
         $this->assertSame(1, $normal->tierFor(3, true));
 
-        $heightened = new ActionLadder(new Settings(['preset' => 'heightened']));
-        $this->assertSame(1, $heightened->tierFor(18));
-        $this->assertSame(2, $heightened->tierFor(35));
-        $this->assertSame(3, $heightened->tierFor(50));
-        $this->assertSame(4, $heightened->tierFor(70));
+        $high = new ActionLadder(new Settings(['threatLevel' => 'high']));
+        $this->assertSame(1, $high->tierFor(18.75));
+        $this->assertSame(2, $high->tierFor(34.4));
+        $this->assertSame(3, $high->tierFor(50));
+        $low = new ActionLadder(new Settings(['threatLevel' => 'low']));
+        $this->assertSame(1, $low->tierFor(43.75), 'score 70 is only Watch at Low');
+    }
+
+    public function testLinesStayOrderedAndInRange()
+    {
+        $this->assertSame([60, 61, 62], Scale::lines([60, 20, 10], 'normal'));
+        $this->assertSame([98, 99, 100], Scale::lines([120, 130, 140], 'normal'));
+        $this->assertSame([1, 2, 3], Scale::lines([5, 5, 5], 'high'));
     }
 
     public function testContainmentNeedsToBeSwitchedOn()
     {
         $off = new ActionLadder(new Settings());
-        $this->assertSame(['report'], $off->actionsFor(4));
-        $noGroup = new ActionLadder(new Settings(['containFromTier' => 4]));
-        $this->assertSame(['report'], $noGroup->actionsFor(4));
-        $on = new ActionLadder(new Settings(['containFromTier' => 4, 'quarantineGroupId' => 9]));
-        $this->assertSame(['contain', 'report'], $on->actionsFor(4));
-        $this->assertSame(['report'], $on->actionsFor(3));
+        $this->assertSame(['report'], $off->actionsFor(3));
+        $noGroup = new ActionLadder(new Settings(['containFromTier' => 3]));
+        $this->assertSame(['report'], $noGroup->actionsFor(3));
+        $on = new ActionLadder(new Settings(['containFromTier' => 3, 'quarantineGroupId' => 9]));
+        $this->assertSame(['contain', 'report'], $on->actionsFor(3));
+        $this->assertSame(['report'], $on->actionsFor(2));
         $this->assertSame([], $on->actionsFor(0));
     }
 
@@ -118,17 +143,30 @@ class ScorerTest extends TestCase
         $this->assertSame('shadow', (new Settings(['mode' => 'bogus']))->mode());
     }
 
-    public function testHeightenedPresetScalesWeightsAndCounts()
+    public function testHighThreatOnlyMovesTheLines()
     {
-        $s = new Settings(['preset' => 'heightened']);
-        $this->assertEqualsWithDelta(12.0, $s->float('repeatUrlPoints'), 0.01);
-        $this->assertSame(2, $s->int('repeatUrlMinCount'));
-        $this->assertSame(2, $s->int('domainSpreadMinThreads'));
-        $this->assertSame(72, $s->int('halfLifeHours'));
-        $this->assertSame(4, $s->int('nearDuplicateDistance'));
-        $this->assertEqualsWithDelta(40.0, $s->float('denyDomainPoints'), 0.01);
-        $this->assertEqualsWithDelta(3.0, $s->float('allowCreditPoints'), 0.01);
-        $this->assertEqualsWithDelta(0.5, $s->trustedMultiplier(), 0.01);
+        $s = new Settings(['threatLevel' => 'high']);
+        $this->assertEqualsWithDelta(8.0, $s->float('repeatUrlPoints'), 0.01);
+        $this->assertSame(3, $s->int('repeatUrlMinCount'));
+        $this->assertSame(24, $s->int('halfLifeHours'));
+        $this->assertEqualsWithDelta(0.3, $s->trustedMultiplier(), 0.01);
+    }
+
+    public function testCheckStrengthScalesOrSkipsASignal()
+    {
+        $signal = new FixedSignal('risky_host', SignalInterface::GROUP_CONTENT, 10);
+        $context = function (array $values) {
+            return new Context(new Settings($values), new ExtractResult(), 0);
+        };
+        $scorer = new Scorer([$signal]);
+        $this->assertEqualsWithDelta(10.0, $scorer->score($context([]))->itemScore, 0.01, 'medium by default');
+        $this->assertEqualsWithDelta(5.0, $scorer->score($context(['linkChecks' => ['risky_host' => 'low']]))->itemScore, 0.01);
+        $this->assertEqualsWithDelta(15.0, $scorer->score($context(['linkChecks' => ['risky_host' => 'high']]))->itemScore, 0.01);
+        $off = $scorer->score($context(['linkChecks' => ['risky_host' => 'off']]));
+        $this->assertSame(0.0, (float) $off->itemScore);
+        $this->assertSame([], $off->hits, 'an Off check is not even run');
+        $this->assertEqualsWithDelta(10.0, $scorer->score($context(['repeatChecks' => ['risky_host' => 'off']]))->itemScore, 0.01,
+            'strength is read from the option for the signal group');
     }
 
     public function testListAndIdParsing()

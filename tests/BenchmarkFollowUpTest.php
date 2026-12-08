@@ -26,7 +26,7 @@ class BenchmarkFollowUpTest extends TestCase
 
     public function testLinkFreeConversationsOnlyTouchTheFanOutCounter()
     {
-        $forum = new Forum();
+        $forum = new Forum(['scope' => 'all']);
         $userId = $forum->veteranWithLinks(1);
         $statesBefore = $forum->states;
         $countersBefore = count($forum->counters);

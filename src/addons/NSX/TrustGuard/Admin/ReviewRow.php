@@ -10,6 +10,7 @@
 namespace NSX\TrustGuard\Admin;
 
 use NSX\TrustGuard\Core\ActionLadder;
+use NSX\TrustGuard\Core\Scale;
 use NSX\TrustGuard\Data\EventLog;
 
 class ReviewRow
@@ -19,7 +20,6 @@ class ReviewRow
     /** Period filter => seconds back (0 = everything kept). */
     const PERIODS = ['day' => 86400, 'week' => 604800, 'month' => 2592000, 'all' => 0];
 
-    const TIER_NAMES = [0 => 'Below tier 1', 1 => 'Logged', 2 => 'Report', 3 => 'High confidence', 4 => 'High confidence'];
 
     /** Report outcomes (ReportFiler::file()) in plain words. */
     const REPORT_OUTCOMES = [
@@ -63,9 +63,9 @@ class ReviewRow
             'where' => self::where($row['content_type'], $row['content_id']),
             'item_score' => round((float) $row['item_score'], 1),
             'user_score' => round((float) $row['user_score'], 1),
-            'score' => round(max((float) $row['item_score'], (float) $row['user_score'])),
+            'score' => Scale::of(max((float) $row['item_score'], (float) $row['user_score'])),
             'tier' => $tier,
-            'tier_name' => isset(self::TIER_NAMES[$tier]) ? self::TIER_NAMES[$tier] : 'Tier ' . $tier,
+            'tier_name' => Scale::name(min($tier, Scale::VERY_HIGH)),
             'chips' => array_slice($signals, 0, self::TOP_SIGNALS),
             'more_signals' => array_slice($signals, self::TOP_SIGNALS),
             'more_count' => max(0, count($signals) - self::TOP_SIGNALS),

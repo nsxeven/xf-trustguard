@@ -3,7 +3,7 @@
  * Hourly counters for the review page (xf_nsx_tg_stat).
  *
  * One row per clock hour and bucket:
- *   tier0 .. tier4  scored items by tier (posts without links are not scored)
+ *   tier0 .. tier3  scored items by level: OK, Watch, Report, Very high
  *   reported        reports filed
  *   budget          reports skipped because the hourly budget was used up
  *   failed          checks skipped because of an error (fail-open)

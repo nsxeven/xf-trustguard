@@ -97,7 +97,7 @@ class FlagLadderTest extends TestCase
 
     public function testStaffOnlyTextConversationIsNeverRefusedOrReported()
     {
-        $forum = new Forum(self::ALL_OPT_INS + ['dmFanoutMinRecipients' => 2]);
+        $forum = new Forum(self::ALL_OPT_INS + ['dmFanoutMinRecipients' => 2, 'scope' => 'all']);
         $owner = $forum->hijacked(5, 30);
         $forum->changePassword($owner, 600);
         $verdict = $forum->startConversation($owner, 'I got my account back, please check my posts.', [1, 2], true);
@@ -123,7 +123,7 @@ class FlagLadderTest extends TestCase
         $text = ReportMessage::build($verdict, ['dormant_burst' => 'Dormant account posting links', 'repeated_url' => 'Same link repeated'], [], 'https://example.test/admin.php?trustguard/');
 
         $this->assertSame(0, strpos($text, 'TrustGuard automatic flag: HIGH CONFIDENCE'));
-        $this->assertTrue(strpos($text, 'Score 66 (tier 3 of 4).') !== false);
+        $this->assertTrue(strpos($text, 'Score 100 of 100 (Very high).') !== false, $text);
         $this->assertTrue(strpos($text, 'Dormant account posting links: Inactive for 412 days before this visit (+18)') < strpos($text, 'Same link repeated'));
         $this->assertFalse(strpos($text, 'credit'), 'negative hits are not reasons');
         $this->assertTrue(strpos($text, 'TrustGuard took no other action.') !== false);

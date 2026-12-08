@@ -3,7 +3,9 @@
  * Runs one check from submitted item to verdict, with no XenForo calls.
  *
  *   prepare(): extract links, settle quoted links (see resolveQuotes), check
- *              the deny list, and bail out if there is nothing to score
+ *              the deny list, and bail out if there is nothing to score. With
+ *              the default "Links only" scope that is every item without an
+ *              external link; with "All posts and DMs" only link-free edits
  *   run():     read history through the $fetchCounters callback (one query
  *              on a live forum), score the signals, update the decaying user
  *              score, map it to a tier and actions, and attach the writes to
@@ -76,11 +78,11 @@ class Engine
         }
 
         $nothingToScore = !$links && !$denied && !$extract->linksBeyondScan;
-        if ($nothingToScore && $draft->contentType !== Draft::TYPE_CONVERSATION) {
+        if ($nothingToScore && ($this->settings->scope() === Settings::SCOPE_LINKS || $draft->isEdit())) {
             return null;
         }
         $prepared = new Prepared($draft, $extract, $links, $denied);
-        $prepared->fanOutOnly = $nothingToScore;
+        $prepared->fanOutOnly = $nothingToScore && $draft->contentType === Draft::TYPE_CONVERSATION;
         return $prepared;
     }
 
@@ -285,6 +287,7 @@ class Engine
         $verdict->enforced = $ladder->isEnforcing() && !$account->isExempt;
         $verdict->itemScore = $result->itemScore;
         $verdict->userScore = $userScore;
+        $verdict->score = Scale::of($decision);
         $verdict->result = $result;
         return $verdict;
     }

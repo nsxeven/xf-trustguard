@@ -77,8 +77,7 @@ class Checker
             (new Stats())->bump('tier' . $verdict->tier, \XF::$time);
             $eventId = 0;
             if ($verdict->isWorthLogging($this->settings->float('logMinScore'))) {
-                $preset = $this->settings->isHeightened() ? Settings::PRESET_HEIGHTENED : Settings::PRESET_NORMAL;
-                $eventId = (new EventLog())->insert($verdict, $userId, $contentType, $contentId, $preset);
+                $eventId = (new EventLog())->insert($verdict, $userId, $contentType, $contentId, $this->settings->threatLevel());
             }
             $db->commit();
         } catch (\Throwable $e) {

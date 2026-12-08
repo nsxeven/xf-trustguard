@@ -44,7 +44,7 @@ class Review extends AbstractController
             'before' => 'uint',
             'after' => 'uint',
         ]);
-        $minTier = $input['min_tier'] === '' ? self::DEFAULT_MIN_TIER : min(4, max(0, (int) $input['min_tier']));
+        $minTier = $input['min_tier'] === '' ? self::DEFAULT_MIN_TIER : min(3, max(0, (int) $input['min_tier']));
         $period = isset(ReviewRow::PERIODS[$input['period']]) ? $input['period'] : 'week';
         $since = ReviewRow::periodStart($period, \XF::$time);
 
@@ -74,7 +74,7 @@ class Review extends AbstractController
             'newerId' => $page['newer_id'],
             'filters' => $filters,
             'periods' => array_keys(ReviewRow::PERIODS),
-            'tiers' => [1, 2, 3, 4],
+            'tiers' => [1, 2, 3],
         ] + $this->dashboard());
     }
 

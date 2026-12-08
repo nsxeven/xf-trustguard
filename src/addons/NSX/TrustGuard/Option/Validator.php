@@ -29,18 +29,25 @@ class Validator
     }
 
     /**
-     * Tier thresholds, checked against the other tiers submitted in the same
-     * form (or their saved values) so tier 1 < 2 < 3 < 4.
+     * Watch, Report and Very high lines, checked against the other lines
+     * submitted in the same form (or their saved values).
      */
-    public static function tier(&$value, Option $option)
+    public static function line(&$value, Option $option)
     {
-        $prefix = strpos($option->option_id, 'nsxTgHeightenedTier') === 0 ? 'nsxTgHeightenedTier' : 'nsxTgTier';
-        $tiers = [];
-        for ($i = 1; $i <= 4; $i++) {
-            $tiers[$i] = (int) self::submittedOrSaved($prefix . $i);
+        $lines = [];
+        foreach (['nsxTgWatchLine', 'nsxTgReportLine', 'nsxTgVeryHighLine'] as $optionId) {
+            $lines[] = $optionId === $option->option_id ? (int) $value : (int) self::submittedOrSaved($optionId);
         }
-        $tiers[(int) substr($option->option_id, -1)] = (int) $value;
-        return self::report(OptionRules::tierOrder($tiers), $option);
+        return self::report(OptionRules::lineOrder($lines), $option);
+    }
+
+    /**
+     * Check strengths: unknown checks and values are dropped.
+     */
+    public static function checkStrengths(&$value, Option $option)
+    {
+        $value = OptionRules::checkStrengths($value, CheckStrengths::checkIds($option->option_id));
+        return true;
     }
 
     public static function containment(&$value, Option $option)

@@ -224,13 +224,14 @@ class AuditFindingsTest extends TestCase
 
     public function testTierRatesHintAndWarnings()
     {
-        $totals = ['tier0' => 900, 'tier1' => 60, 'tier2' => 30, 'tier3' => 8, 'tier4' => 2, 'reported' => 25, 'budget' => 3, 'failed' => 2];
+        $totals = ['tier0' => 900, 'tier1' => 60, 'tier2' => 30, 'tier3' => 10, 'reported' => 25, 'budget' => 3, 'failed' => 2];
         $rates = Dashboard::rates($totals, 2);
         $this->assertSame(1000, $rates['scored']);
         $this->assertSame(40, $rates['report_tier_count']);
         $this->assertEqualsWithDelta(4.0, $rates['report_percent'], 0.001);
         $this->assertEqualsWithDelta(6.0, $rates['rows'][1]['percent'], 0.001);
-        $this->assertTrue(strpos(Dashboard::hint($rates, 2), 'raise the tier 2 score') !== false);
+        $this->assertTrue(strpos(Dashboard::hint($rates, 2), 'set the threat level to Low') !== false);
+        $this->assertSame('Watch', $rates['rows'][1]['name']);
 
         $warnings = Dashboard::warnings($rates, 20);
         $this->assertCount(2, $warnings);
@@ -241,11 +242,11 @@ class AuditFindingsTest extends TestCase
         $this->assertSame([], Dashboard::warnings($quiet, 20));
         $missing = OptionRules::reporter(2, '');
         $this->assertSame([$missing], Dashboard::warnings($quiet, 20, $missing), 'missing reporter account is shown');
-        $this->assertTrue(strpos(Dashboard::hint($quiet, 2), 'No item reached the report tier') !== false);
+        $this->assertTrue(strpos(Dashboard::hint($quiet, 2), 'Nothing reached Report') !== false);
         $this->assertTrue(strpos(Dashboard::hint(Dashboard::rates([], 2), 2), 'Not enough') !== false);
 
         $table = Dashboard::table($rates, Dashboard::rates(['tier0' => 10], 2));
-        $this->assertSame(['tier' => 0, 'day_count' => 900, 'day_percent' => 90.0, 'week_count' => 10, 'week_percent' => 100.0], $table[0]);
+        $this->assertSame(['tier' => 0, 'name' => 'OK', 'day_count' => 900, 'day_percent' => 90.0, 'week_count' => 10, 'week_percent' => 100.0], $table[0]);
     }
 
     // Helpers

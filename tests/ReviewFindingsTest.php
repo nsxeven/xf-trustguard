@@ -122,7 +122,7 @@ class ReviewFindingsTest extends TestCase
 
     public function testH6RecoveredOwnerCanMessageStaff()
     {
-        $forum = new Forum();
+        $forum = new Forum(['scope' => 'all']);
         $owner = $forum->hijacked(14, 30);
         $forum->changePassword($owner, 600);
         $forum->changeEmail($owner, 600);
@@ -133,12 +133,12 @@ class ReviewFindingsTest extends TestCase
 
     public function testH6TextOnlyConversationGetsNoAccountPoints()
     {
-        $forum = new Forum();
+        $forum = new Forum(['scope' => 'all']);
         $owner = $forum->changePassword($forum->hijacked(15, 30), 600);
         $verdict = $forum->startConversation($owner, 'Hi, long time no see. How are you doing?', [44, 45]);
         $this->assertNull($verdict, 'below the fan-out count only the counter is updated');
 
-        $forum = new Forum(['dmFanoutMinRecipients' => 2]);
+        $forum = new Forum(['dmFanoutMinRecipients' => 2, 'scope' => 'all']);
         $owner = $forum->changePassword($forum->hijacked(15, 30), 600);
         $verdict = $forum->startConversation($owner, 'Hi, long time no see. How are you doing?', [44, 45]);
         $this->assertNotNull($verdict, 'fan-out reached: full check');
@@ -355,11 +355,14 @@ class ReviewFindingsTest extends TestCase
         }, range(1, 600)));
         $this->assertNotNull(OptionRules::domainList($huge));
 
-        $this->assertNull(OptionRules::tierOrder([1 => 25, 2 => 45, 3 => 65, 4 => 85]));
-        $this->assertNotNull(OptionRules::tierOrder([1 => 25, 2 => 20, 3 => 65, 4 => 85]));
+        $this->assertNull(OptionRules::lineOrder([40, 70, 90]));
+        $this->assertNotNull(OptionRules::lineOrder([40, 30, 90]));
+        $this->assertNotNull(OptionRules::lineOrder([40, 70, 101]));
+        $this->assertSame(['risky_host' => 'off', 'risky_file' => 'medium'],
+            OptionRules::checkStrengths(['risky_host' => 'off', 'risky_file' => 'loud', 'bogus' => 'high'], ['risky_host', 'risky_file']));
 
-        $settings = new Settings(['tier1' => 50, 'tier2' => 30, 'tier3' => 30, 'tier4' => 10]);
-        $this->assertSame([50, 51, 52, 53], [$settings->int('tier1'), $settings->int('tier2'), $settings->int('tier3'), $settings->int('tier4')]);
+        $settings = new Settings(['watchLine' => 50, 'reportLine' => 30, 'veryHighLine' => 30]);
+        $this->assertSame([50, 51, 52], $settings->lines(), 'lines saved out of order still rise');
     }
 
     public function testL5S14SignalJsonIsNeverCut()
@@ -406,12 +409,12 @@ class ReviewFindingsTest extends TestCase
 
     public function testHeightenedPresetExpires()
     {
-        $start = PresetClock::step('heightened', 0, 1000, 72);
+        $start = PresetClock::step('high', 0, 1000, 72);
         $this->assertSame(1000, $start['since']);
         $this->assertFalse($start['expire']);
-        $this->assertFalse(PresetClock::step('heightened', 1000, 1000 + 71 * 3600, 72)['expire']);
-        $this->assertTrue(PresetClock::step('heightened', 1000, 1000 + 72 * 3600, 72)['expire']);
-        $this->assertFalse(PresetClock::step('heightened', 1000, 1000 + 999 * 3600, 0)['expire']);
+        $this->assertFalse(PresetClock::step('high', 1000, 1000 + 71 * 3600, 72)['expire']);
+        $this->assertTrue(PresetClock::step('high', 1000, 1000 + 72 * 3600, 72)['expire']);
+        $this->assertFalse(PresetClock::step('high', 1000, 1000 + 999 * 3600, 0)['expire']);
         $this->assertSame(0, PresetClock::step('normal', 1000, 5000, 72)['since']);
     }
 }

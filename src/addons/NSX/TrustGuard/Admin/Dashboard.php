@@ -3,7 +3,8 @@
  * Numbers and warnings for the top of the review page.
  *
  * Pure logic: turns hourly stats totals (Data\Stats::totals()) into the
- * share of scored posts at each tier, a short tuning hint, and plain
+ * share of scored posts at each level (OK, Watch, Report, Very high), a
+ * short tuning hint, and plain
  * warnings (checks skipped because of errors, report limit reached). Used
  * by Admin\Controller\Review, Admin\Notice and the tests.
  */
@@ -12,7 +13,7 @@ namespace NSX\TrustGuard\Admin;
 
 class Dashboard
 {
-    /** Above this share of scored posts reaching the report tier, suggest raising thresholds. */
+    /** Above this share of scored posts reaching Report, suggest a lower threat level. */
     const HIGH_REPORT_RATE = 2.0;
 
     /** Below this many scored posts the hint says to wait for more data. */
@@ -20,13 +21,13 @@ class Dashboard
 
     /**
      * @param int[] $totals    Bucket => hits for the period.
-     * @param int   $reportTier First tier that files a report (0 = reports off).
-     * @return array scored, rows (tier, count, percent), reported, budget, failed, failed_signal, report_percent
+     * @param int   $reportTier First level that files a report (0 = reports off).
+     * @return array scored, rows (tier, name, count, percent), reported, budget, failed, failed_signal, report_percent
      */
     public static function rates(array $totals, $reportTier)
     {
         $counts = [];
-        for ($tier = 0; $tier <= 4; $tier++) {
+        for ($tier = 0; $tier <= \NSX\TrustGuard\Core\Scale::VERY_HIGH; $tier++) {
             $counts[$tier] = isset($totals['tier' . $tier]) ? (int) $totals['tier' . $tier] : 0;
         }
         $scored = array_sum($counts);
@@ -34,7 +35,12 @@ class Dashboard
         $rows = [];
         $atReportTier = 0;
         foreach ($counts as $tier => $count) {
-            $rows[] = ['tier' => $tier, 'count' => $count, 'percent' => self::percent($count, $scored)];
+            $rows[] = [
+                'tier' => $tier,
+                'name' => \NSX\TrustGuard\Core\Scale::name($tier),
+                'count' => $count,
+                'percent' => self::percent($count, $scored),
+            ];
             if ($reportTier > 0 && $tier >= $reportTier) {
                 $atReportTier += $count;
             }
@@ -53,7 +59,7 @@ class Dashboard
     }
 
     /**
-     * Day and week rates side by side, one row per tier, for the template.
+     * Day and week rates side by side, one row per level, for the template.
      */
     public static function table(array $day, array $week)
     {
@@ -61,6 +67,7 @@ class Dashboard
         foreach ($day['rows'] as $i => $row) {
             $rows[] = [
                 'tier' => $row['tier'],
+                'name' => $row['name'],
                 'day_count' => $row['count'],
                 'day_percent' => $row['percent'],
                 'week_count' => $week['rows'][$i]['count'],
@@ -76,24 +83,23 @@ class Dashboard
     public static function hint(array $rates, $reportTier)
     {
         if ($reportTier < 1) {
-            return 'Reports are off, so TrustGuard only logs. Turn them on under Flags & actions when the log looks right.';
+            return 'Reports are off, so TrustGuard only logs. Turn them on under Advanced when the log looks right.';
         }
         if ($rates['scored'] < self::MIN_SAMPLE) {
-            return 'Not enough scored link posts yet to judge the thresholds. Check again after a few days.';
+            return 'Not enough scored posts yet to judge the settings. Check again after a few days.';
         }
         if ($rates['report_percent'] > self::HIGH_REPORT_RATE) {
             return sprintf(
-                '%s%% of scored link posts reach the report tier. If moderators close most of these reports without '
-                . 'action, raise the tier %d score or lower the points of the checks that fire most.',
-                $rates['report_percent'],
-                $reportTier
+                '%s%% of scored posts reach Report. If moderators close most of these reports without action, '
+                . 'set the threat level to Low or turn down the checks that fire most.',
+                $rates['report_percent']
             );
         }
         if ($rates['report_tier_count'] === 0) {
-            return 'No item reached the report tier. If spam still gets through, lower the tier '
-                . $reportTier . ' score a little, or use the Heightened threat level during a wave.';
+            return 'Nothing reached Report. If spam still gets through, turn up the checks it shows on the '
+                . 'Watch list, or set the threat level to High during a wave.';
         }
-        return 'Aim for reports that moderators nearly always act on. If they do, the thresholds are about right.';
+        return 'Aim for reports that moderators nearly always act on. If they do, the settings are about right.';
     }
 
     /**

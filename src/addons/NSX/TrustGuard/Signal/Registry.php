@@ -5,7 +5,7 @@
  * To add a signal: create one class in this folder implementing
  * Core\SignalInterface, add one line below, and add its options in
  * Core\Settings::DEFAULTS and tools/options_spec.py. To remove one, delete the
- * line (or set its points option to 0 in the ACP).
+ * line (or switch it Off in the ACP check lists).
  */
 
 namespace NSX\TrustGuard\Signal;
@@ -44,6 +44,25 @@ class Registry
             new CredentialChange(),
             new NewNetwork(),
         ];
+    }
+
+    /** Not in the On/Off lists: the deny list is switched by its own list option. */
+    const ALWAYS_ON = ['deny_list'];
+
+    /**
+     * Signal id => label for one group, for the check strength options.
+     *
+     * @param string $group SignalInterface::GROUP_* value.
+     */
+    public static function checks($group)
+    {
+        $checks = [];
+        foreach (self::all() as $signal) {
+            if ($signal->group() === $group && !in_array($signal->id(), self::ALWAYS_ON, true)) {
+                $checks[$signal->id()] = $signal->label();
+            }
+        }
+        return $checks;
     }
 
     /**

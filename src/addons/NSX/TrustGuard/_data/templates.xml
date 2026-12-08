@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <templates>
+  <template type="admin" title="nsx_tg_option_checks" version_id="10070" version_string="0.1.0"><![CDATA[<xf:formrow label="{$option.title}" hint="{$hintHtml}" explain="{$explainHtml}" html="{$listedHtml}" rowclass="{$rowClass}">
+	<table class="nsxTgChecks">
+		<xf:foreach loop="$checks" value="$check">
+			<tr>
+				<td class="nsxTgChecks-label">{$check.label}</td>
+				<td>
+					<xf:select name="{$inputName}[{$check.id}]" value="{$check.value}" class="input--inline">
+						<xf:foreach loop="$strengths" value="$strength">
+							<xf:option value="{$strength}">{{ phrase('nsx_tg_strength_' . $strength) }}</xf:option>
+						</xf:foreach>
+					</xf:select>
+				</td>
+			</tr>
+		</xf:foreach>
+	</table>
+	<xf:css>
+		.nsxTgChecks td { padding: 3px 12px 3px 0; }
+		.nsxTgChecks-label { min-width: 260px; }
+	</xf:css>
+</xf:formrow>]]></template>
   <template type="admin" title="nsx_tg_review_list" version_id="10070" version_string="0.1.0"><![CDATA[<xf:title>{{ phrase('nsx_tg_review_title') }}</xf:title>
 <xf:description>{{ phrase('nsx_tg_review_description') }}</xf:description>
 
@@ -11,7 +31,7 @@
 .nsxTgChip--high { background: #fde8e8; border-color: #f2b8b8; color: #8a1f1f; }
 .nsxTgChip--medium { background: #fff4e0; border-color: #f0d29a; color: #7a5200; }
 .nsxTgTier { display: inline-block; min-width: 18px; padding: 1px 6px; border-radius: 3px; font-weight: bold; text-align: center; color: #fff; background: #8a9aa9; }
-.nsxTgTier--1 { background: #c9a227; } .nsxTgTier--2 { background: #d9822b; } .nsxTgTier--3 { background: #c8452c; } .nsxTgTier--4 { background: #8e1b1b; }
+.nsxTgTier--1 { background: #c9a227; } .nsxTgTier--2 { background: #d9822b; } .nsxTgTier--3 { background: #8e1b1b; } .nsxTgTier--0 { background: #7a8a99; }
 .nsxTgScore { font-size: 15px; font-weight: bold; }
 .nsxTgRates { width: 100%; border-collapse: collapse; }
 .nsxTgRates th, .nsxTgRates td { padding: 4px 8px; text-align: right; border-bottom: 1px solid #e3e8ee; }
@@ -44,7 +64,7 @@
 				</tr>
 				<xf:foreach loop="$rateRows" value="$row">
 					<tr>
-						<td><xf:if is="$row.tier == 0">{{ phrase('nsx_tg_rates_below') }}<xf:else /><span class="nsxTgTier nsxTgTier--{$row.tier}">{$row.tier}</span></xf:if></td>
+						<td><span class="nsxTgTier nsxTgTier--{$row.tier}">{{ phrase('nsx_tg_level_' . $row.tier) }}</span></td>
 						<td>{$row.day_count|number}<span class="nsxTgRates-pct">{$row.day_percent}%</span></td>
 						<td>{$row.week_count|number}<span class="nsxTgRates-pct">{$row.week_percent}%</span></td>
 					</tr>
@@ -68,7 +88,7 @@
 				<span class="nsxTgFilters-label">{{ phrase('nsx_tg_filter_tier') }}</span>
 				<a href="{{ link('trustguard', null, {'min_tier': 0, 'period': $filters.period, 'show_cleared': $filters.show_cleared}) }}" class="button button--small {{ $filters.min_tier == 0 ? 'is-active' : '' }}">{{ phrase('nsx_tg_filter_all_tiers') }}</a>
 				<xf:foreach loop="$tiers" value="$tier">
-					<a href="{{ link('trustguard', null, {'min_tier': $tier, 'period': $filters.period, 'show_cleared': $filters.show_cleared}) }}" class="button button--small {{ $filters.min_tier == $tier ? 'is-active' : '' }}">{{ phrase('nsx_tg_filter_tier_x_up', {'tier': $tier}) }}</a>
+					<a href="{{ link('trustguard', null, {'min_tier': $tier, 'period': $filters.period, 'show_cleared': $filters.show_cleared}) }}" class="button button--small {{ $filters.min_tier == $tier ? 'is-active' : '' }}">{{ phrase('nsx_tg_filter_tier_x_up', {'tier': phrase('nsx_tg_level_' . $tier)}) }}</a>
 				</xf:foreach>
 			</span>
 			<span>
@@ -113,8 +133,8 @@
 									{$event.where}
 								</xf:if>
 							</xf:cell>
-							<xf:cell><span class="nsxTgScore" title="Item {$event.item_score}, running {$event.user_score}">{$event.score}</span></xf:cell>
-							<xf:cell><span class="nsxTgTier nsxTgTier--{$event.tier}" title="{$event.tier_name}">{$event.tier}</span></xf:cell>
+							<xf:cell><span class="nsxTgScore" title="Points: this post {$event.item_score}, member {$event.user_score}">{$event.score}</span></xf:cell>
+							<xf:cell><span class="nsxTgTier nsxTgTier--{$event.tier}">{$event.tier_name}</span></xf:cell>
 							<xf:cell>
 								<xf:foreach loop="$event.chips" value="$chip">
 									<span class="nsxTgChip nsxTgChip--{$chip.tone}" title="{$chip.reason}">{$chip.label} +{$chip.points}</span>

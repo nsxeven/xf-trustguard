@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
-from options_spec import GROUPS
+from options_spec import GROUPS, NOT_BASIC
 
 ROOT = Path(__file__).resolve().parent.parent
 ADDON = ROOT / "src" / "addons" / "NSX" / "TrustGuard"
@@ -29,30 +29,36 @@ VALIDATOR = "NSX\\TrustGuard\\Option\\Validator"
 PHRASES = {
     "admin_navigation.nsxTrustGuard": "TrustGuard review",
     "admin_permission.nsxTrustGuard": "Use TrustGuard review page",
-    "cron_entry.nsxTgPrune": "TrustGuard: prune old data and end Heightened mode",
+    "cron_entry.nsxTgPrune": "TrustGuard: prune old data and end the High threat level",
     "nsx_tg_message_not_sent":
         "Your message could not be sent right now. Please try again later or contact the staff.",
     "nsx_tg_review_title": "TrustGuard review",
     "nsx_tg_review_description":
-        "Scored link posts, newest first. Reports go to the normal report queue; handle the content there. "
+        "Scored items, newest first. Scores run from 0 to 100: Watch from 40, Report from 70 at the Normal threat level. Reports go to the normal report queue; handle the content there. "
         "\"Clear user\" resets the member's score, link hold and rate limit.",
-    "nsx_tg_rates_title": "Share of scored link posts by tier",
+    "nsx_tg_rates_title": "Share of scored items by level",
     "nsx_tg_rates_last_day": "Last 24 hours",
     "nsx_tg_rates_last_week": "Last 7 days",
     "nsx_tg_rates_scored": "Scored",
     "nsx_tg_rates_reports": "Reports filed",
-    "nsx_tg_rates_tier_x": "Tier {tier}",
-    "nsx_tg_rates_below": "Below tier 1",
+    "nsx_tg_level_0": "OK",
+    "nsx_tg_level_1": "Watch",
+    "nsx_tg_level_2": "Report",
+    "nsx_tg_level_3": "Very high",
+    "nsx_tg_strength_off": "Off",
+    "nsx_tg_strength_low": "Low",
+    "nsx_tg_strength_medium": "Medium",
+    "nsx_tg_strength_high": "High",
     "nsx_tg_tuning_hint": "Tuning",
     "nsx_tg_report_budget_x_y": "Automatic reports in the last 24 hours: {count} (limit {limit} per hour)",
     "nsx_tg_shadow_notice": "Shadow mode: items are scored and logged, but no reports are filed and nothing is held.",
     "nsx_tg_newer": "Newer",
     "nsx_tg_older": "Older",
     "nsx_tg_total_capped_x": "More than {total} events",
-    "nsx_tg_filter_tier": "Tier",
+    "nsx_tg_filter_tier": "Level",
     "nsx_tg_filter_period": "Period",
     "nsx_tg_filter_all_tiers": "All (including logged)",
-    "nsx_tg_filter_tier_x_up": "Tier {tier} and up",
+    "nsx_tg_filter_tier_x_up": "{tier} and up",
     "nsx_tg_period_day": "Last 24 hours",
     "nsx_tg_period_week": "Last 7 days",
     "nsx_tg_period_month": "Last 30 days",
@@ -63,7 +69,7 @@ PHRASES = {
     "nsx_tg_column_member": "Member",
     "nsx_tg_column_where": "Where",
     "nsx_tg_column_score": "Score",
-    "nsx_tg_column_tier": "Tier",
+    "nsx_tg_column_tier": "Level",
     "nsx_tg_column_signals": "Top signals",
     "nsx_tg_column_action": "Action",
     "nsx_tg_deleted_user": "Deleted user {id}",
@@ -72,12 +78,12 @@ PHRASES = {
     "nsx_tg_clear_user": "Clear user",
     "nsx_tg_view_member": "Member",
     "nsx_tg_user_cleared": "Member cleared. Their score and link hold were reset.",
-    "nsx_tg_no_events": "Nothing matches these filters. Items appear here once a member's link post reaches "
-                        "tier 1 or the \"Log items from\" score.",
+    "nsx_tg_no_events": "Nothing matches these filters. Items appear here once they reach Watch "
+                        "or the \"Log items from\" score.",
     "nsx_tg_total_x": "{total} events",
-    "nsx_tg_alert_subject": "TrustGuard: {name} reached tier {tier}",
+    "nsx_tg_alert_subject": "TrustGuard: {name} reached {tier}",
     "nsx_tg_alert_body":
-        "Member {name} (user ID {id}) reached tier {tier} with a score of {score} (event {event}). "
+        "Member {name} (user ID {id}) reached {tier} with a score of {score} of 100 (event {event}). "
         "Details are on the TrustGuard review page:",
 }
 
@@ -123,6 +129,8 @@ def default_text(label, fmt, default):
         return "On" if str(default) == "1" else "Off"
     if kind in ("groups", "group"):
         return "none"
+    if kind == "checks":
+        return "all Medium"
     if kind == "lines":
         entries = [line for line in str(default).split("\n") if line]
         return f"{len(entries)} entries" if entries else "empty"
@@ -175,6 +183,9 @@ def option_xml(key, fmt, default, group_id, order):
     elif kind == "group":
         edit, data_type = "callback", "unsigned_integer"
         params = "XF\\Option\\UserGroup::renderSelect"
+    elif kind == "checks":
+        edit, data_type = "callback", "array"
+        params = "NSX\\TrustGuard\\Option\\CheckStrengths::renderOption"
     else:
         edit, data_type = "textbox", "string"
 
@@ -210,7 +221,7 @@ def build():
             if key in seen:
                 raise SystemExit(f"{key} is listed twice")
             seen.add(key)
-            if group_id != "nsxTgAdvanced":
+            if group_id not in NOT_BASIC:
                 basic += 1
             options.append(option_xml(key, fmt, defaults[key], group_id, item_index * 10))
             phrases[f"option.{option_id(key)}"] = label
@@ -287,7 +298,7 @@ def build():
           'context="nsxTrustGuard"/>\n'
           '</routes>')
 
-    print(f"options: {len(options)} ({basic} outside Advanced) in {len(groups)} groups, "
+    print(f"options: {len(options)} ({basic} in the basic view) in {len(groups)} groups, "
           f"phrases: {len(phrases)}, templates: {len(templates)}")
 
 

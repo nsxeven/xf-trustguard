@@ -2,7 +2,7 @@
 /**
  * Text of the report TrustGuard files into XenForo's report queue.
  *
- * Plain words for moderators: the score and tier, the strongest reasons,
+ * Plain words for moderators: the 0-100 score and level, the strongest reasons,
  * and what else TrustGuard did. Pure logic; called by Service\ReportFiler
  * and the tests. Reports are only visible to staff.
  */
@@ -26,11 +26,11 @@ class ReportMessage
             ? 'TrustGuard automatic flag: HIGH CONFIDENCE'
             : 'TrustGuard automatic flag';
         $lines[] = sprintf(
-            'Score %d (tier %d of 4). Item %s, member running score %s.',
-            round(max($verdict->itemScore, $verdict->userScore)),
-            $verdict->tier,
-            self::number($verdict->itemScore),
-            self::number($verdict->userScore)
+            'Score %d of 100 (%s). This post %d, member over recent posts %d.',
+            Scale::of(max($verdict->itemScore, $verdict->userScore)),
+            Scale::name($verdict->tier),
+            Scale::of($verdict->itemScore),
+            Scale::of($verdict->userScore)
         );
         $lines[] = '';
         $lines[] = 'Why:';

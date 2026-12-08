@@ -35,6 +35,9 @@ class Verdict
     public $itemScore = 0.0;
     public $userScore = 0.0;
 
+    /** @var int Decision score on the 0-100 scale (Scale::of()). */
+    public $score = 0;
+
     /** @var ScoreResult|null */
     public $result;
 
@@ -42,9 +45,10 @@ class Verdict
     public $pending;
 
     /**
-     * Whether the item deserves a review-log row: it reached tier 1, a
+     * Whether the item deserves a review-log row: it reached Watch, a
      * signal failed, or a signal added points and the item scored at least
-     * $minScore. Posts whose only hit is allow-list credit are not logged.
+     * $minScore on the 0-100 scale. Posts whose only hit is allow-list
+     * credit are not logged.
      */
     public function isWorthLogging($minScore)
     {
@@ -52,7 +56,7 @@ class Verdict
             return $this->tier >= 1;
         }
         return (bool) $this->result->errors
-            || ($this->result->hasPositiveHit() && $this->itemScore >= $minScore);
+            || ($this->result->hasPositiveHit() && Scale::of($this->itemScore) >= $minScore);
     }
 
     /**

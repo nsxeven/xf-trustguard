@@ -142,8 +142,8 @@ class ActionRunner
             ->setTemplate('nsx_tg_staff_alert', [
                 'username' => $user->username,
                 'userId' => $user->user_id,
-                'tier' => $verdict->tier,
-                'score' => round(max($verdict->itemScore, $verdict->userScore)),
+                'tier' => \NSX\TrustGuard\Core\Scale::name($verdict->tier),
+                'score' => \NSX\TrustGuard\Core\Scale::of(max($verdict->itemScore, $verdict->userScore)),
                 'eventId' => $eventId,
                 'reviewUrl' => \XF::app()->router('admin')->buildLink('canonical:trustguard'),
             ])

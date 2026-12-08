@@ -151,18 +151,20 @@ class MustCatchTest extends TestCase
     }
 
     /**
-     * The spec hopes for tier 2 by the third post. With the Normal weights the
-     * template reaches tier 1 on the third post; Heightened reaches tier 2.
+     * The spec hopes for a report by the third post. At Normal the template
+     * reaches Watch on the third post; at High with the repeat checks turned
+     * up it reaches Report.
      */
     public function testC11TextVariedTemplate()
     {
-        $this->assertSame(1, $this->templateTiers('normal')[2]);
-        $this->assertGreaterThanOrEqual(2, $this->templateTiers('heightened')[2]);
+        $this->assertSame(1, $this->templateTiers([])[2]);
+        $strong = array_fill_keys(['repeated_url', 'domain_spread', 'near_duplicate', 'structure_repeat', 'new_domain'], 'high');
+        $this->assertGreaterThanOrEqual(2, $this->templateTiers(['threatLevel' => 'high', 'repeatChecks' => $strong])[2]);
     }
 
-    private function templateTiers($preset)
+    private function templateTiers(array $settings)
     {
-        $forum = new Forum(['preset' => $preset]);
+        $forum = new Forum($settings);
         $userId = $forum->veteranWithLinks(90);
         $posts = [
             "Hello friends!\nThe new mod is released today\nhttps://files-hub.example/m/1\nEnjoy",
@@ -225,21 +227,19 @@ class MustCatchTest extends TestCase
         $this->assertLessThan(1000, $elapsed, "Check took {$elapsed}ms");
     }
 
-    public function testC18HeightenedReachesHigherTiersSooner()
+    /**
+     * A shortened link from an aged member scores 35: OK at Normal (Watch
+     * from 40), Watch at High (from 30).
+     */
+    public function testC18HighThreatReachesHigherLevelsSooner()
     {
         $tiers = [];
-        foreach (['normal', 'heightened'] as $preset) {
-            $forum = new Forum(['preset' => $preset]);
-            $userId = $forum->veteranWithLinks(140);
-            $verdict = null;
-            for ($i = 1; $i <= 2; $i++) {
-                $verdict = $forum->reply($userId, "Working link for this one https://slowdrip.example/f/$i enjoy");
-                $forum->advance(6 * 3600);
-            }
-            $tiers[$preset] = $verdict->tier;
+        foreach (['normal', 'high'] as $level) {
+            $forum = new Forum(['threatLevel' => $level]);
+            $tiers[$level] = $forum->reply($forum->veteranWithLinks(140), 'see https://bit.ly/abc')->tier;
         }
-        $this->assertGreaterThanOrEqual(1, $tiers['heightened'], 'heightened tier ' . $tiers['heightened']);
-        $this->assertTrue($tiers['heightened'] > $tiers['normal'], json_encode($tiers));
+        $this->assertGreaterThanOrEqual(1, $tiers['high'], 'high: level ' . $tiers['high']);
+        $this->assertTrue($tiers['high'] > $tiers['normal'], json_encode($tiers));
     }
 
     public function testNewAccountPostingRiskyLinkIsHeld()

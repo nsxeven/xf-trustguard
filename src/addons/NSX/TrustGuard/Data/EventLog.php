@@ -1,7 +1,7 @@
 <?php
 /**
  * The review log (xf_nsx_tg_event): one row per scored item that reached
- * tier 1, scored at least "logMinScore", or hit a signal error. Stores
+ * Watch, scored at least "logMinScore" (0-100), or hit a signal error. Stores
  * scores, tier, actions (planned and applied) and the signal ids with their
  * points and short reasons. No message text, URLs or IPs.
  *
@@ -27,7 +27,7 @@ class EventLog
     /**
      * @return int New event ID.
      */
-    public function insert(Verdict $verdict, $userId, $contentType, $contentId, $preset)
+    public function insert(Verdict $verdict, $userId, $contentType, $contentId, $threatLevel)
     {
         $signals = [];
         foreach ($verdict->result->hits as $id => $hit) {
@@ -48,7 +48,7 @@ class EventLog
             'tier' => $verdict->tier,
             'actions' => implode(',', $verdict->actions),
             'enforced' => $verdict->enforced ? 1 : 0,
-            'preset' => (string) $preset,
+            'preset' => (string) $threatLevel,
             'signals' => self::encodeSignals($signals),
         ]);
     }

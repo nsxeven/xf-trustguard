@@ -2,7 +2,7 @@
 /**
  * Signal: a link to a domain on the admin deny list.
  *
- * Adds "denyDomainPoints" and forces at least tier 1 (moderation queue)
+ * Adds "denyDomainPoints" and raises the item to at least Report
  * whatever the final score, including for trusted groups. Staff remain
  * exempt. Domains only reach the deny list by an admin adding them.
  */

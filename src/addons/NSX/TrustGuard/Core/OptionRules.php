@@ -70,21 +70,40 @@ class OptionRules
     }
 
     /**
-     * Tier thresholds must rise from tier 1 to tier 4.
+     * The Watch, Report and Very high lines must rise and stay within 1-100.
      *
-     * @param int[] $tiers tier number => points
+     * @param int[] $lines [watch, report, very high]
      */
-    public static function tierOrder(array $tiers)
+    public static function lineOrder(array $lines)
     {
-        ksort($tiers);
+        $names = ['Watch', 'Report', 'Very high'];
         $previous = 0;
-        foreach ($tiers as $number => $points) {
-            if ((int) $points <= $previous) {
-                return sprintf('Tier %d must be higher than tier %d.', $number, $number - 1);
+        foreach (array_values($lines) as $i => $line) {
+            if ((int) $line < 1 || (int) $line > 100) {
+                return sprintf('The %s line must be between 1 and 100.', $names[$i]);
             }
-            $previous = (int) $points;
+            if ((int) $line <= $previous) {
+                return sprintf('The %s line must be higher than the %s line.', $names[$i], $names[$i - 1]);
+            }
+            $previous = (int) $line;
         }
         return null;
+    }
+
+    /**
+     * Check strengths: keeps known check IDs with off, low, medium or high.
+     *
+     * @param mixed    $value   Submitted array of check ID => strength.
+     * @param string[] $checkIds Checks shown in this option.
+     */
+    public static function checkStrengths($value, array $checkIds)
+    {
+        $clean = [];
+        foreach ($checkIds as $id) {
+            $strength = is_array($value) && isset($value[$id]) ? (string) $value[$id] : 'medium';
+            $clean[$id] = isset(Settings::STRENGTHS[$strength]) ? $strength : 'medium';
+        }
+        return $clean;
     }
 
     /**
@@ -104,15 +123,15 @@ class OptionRules
     public static function reporter($fromTier, $username)
     {
         return ((int) $fromTier > 0 && trim((string) $username) === '')
-            ? 'Reports are on but no reporter account is set, so nothing is reported. Enter one under Flags & actions, or set "File a report from" to Off.'
+            ? 'Reports are on but no reporter account is set, so nothing is reported. Enter one under Reports, or switch the mode to Shadow.'
             : null;
     }
 
     /**
-     * A "from tier" value: 0 (off) to 4.
+     * A "from level" value: 0 (off), 1 Watch, 2 Report or 3 Very high.
      */
     public static function fromTier($value)
     {
-        return ((int) $value < 0 || (int) $value > 4) ? 'Choose Off or a tier from 1 to 4.' : null;
+        return ((int) $value < 0 || (int) $value > 3) ? 'Choose Off, Watch, Report or Very high.' : null;
     }
 }

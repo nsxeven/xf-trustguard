@@ -1,15 +1,17 @@
 <?php
 /**
- * Maps a decision score to a tier and the tier to actions.
+ * Maps a decision score to a level and the level to actions.
  *
- * TrustGuard is a flag system first. With the defaults:
+ * TrustGuard is a flag system first. Levels come from the 0-100 score
+ * (Core\Scale). With the defaults:
  *
- *   Tier 1  logged on the TrustGuard review page
- *   Tier 2  one report filed into XenForo's report queue
- *   Tier 3+ the report is marked "high confidence"
+ *   Watch      logged on the TrustGuard review page
+ *   Report     one report filed into XenForo's report queue
+ *   Very high  the report is marked "high confidence"
  *
- * Everything else is opt-in. Each action has a "from tier" option where 0
- * means off: staff alert email, approval queue, link hold, rate limit,
+ * Levels are stored as tier numbers 1 to 3. Everything else is opt-in.
+ * Each action has a "from level" option where 0 means off: staff alert
+ * email, approval queue, link hold, rate limit,
  * refusing conversations, and logout plus quarantine group (containment,
  * which also needs a quarantine group). There is no ban step. In shadow
  * mode actions are worked out and logged but never applied, and no reports
@@ -61,22 +63,17 @@ class ActionLadder
     }
 
     /**
-     * @param float $decisionScore
-     * @param int   $minimumTier   Raised for deny-list hits and unscanned links.
+     * @param float $decisionPoints Points before scaling (see Scale::of()).
+     * @param int   $minimumTier    Raised for deny-list hits and unscanned links.
      */
-    public function tierFor($decisionScore, $minimumTier = 0)
+    public function tierFor($decisionPoints, $minimumTier = 0)
     {
-        $tier = 0;
-        for ($i = 1; $i <= 4; $i++) {
-            if ($decisionScore >= $this->settings->int('tier' . $i)) {
-                $tier = $i;
-            }
-        }
-        return max($tier, min(4, (int) $minimumTier));
+        $tier = Scale::level(Scale::of($decisionPoints), $this->settings->lines());
+        return max($tier, min(Scale::VERY_HIGH, (int) $minimumTier));
     }
 
     /**
-     * Tier a deny-list hit is raised to: the report tier, or tier 1 when
+     * Level a deny-list hit is raised to: the report level, or Watch when
      * reports are off.
      */
     public function forcedTier()

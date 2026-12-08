@@ -1,0 +1,20 @@
+<xf:formrow label="{$option.title}" hint="{$hintHtml}" explain="{$explainHtml}" html="{$listedHtml}" rowclass="{$rowClass}">
+	<table class="nsxTgChecks">
+		<xf:foreach loop="$checks" value="$check">
+			<tr>
+				<td class="nsxTgChecks-label">{$check.label}</td>
+				<td>
+					<xf:select name="{$inputName}[{$check.id}]" value="{$check.value}" class="input--inline">
+						<xf:foreach loop="$strengths" value="$strength">
+							<xf:option value="{$strength}">{{ phrase('nsx_tg_strength_' . $strength) }}</xf:option>
+						</xf:foreach>
+					</xf:select>
+				</td>
+			</tr>
+		</xf:foreach>
+	</table>
+	<xf:css>
+		.nsxTgChecks td { padding: 3px 12px 3px 0; }
+		.nsxTgChecks-label { min-width: 260px; }
+	</xf:css>
+</xf:formrow>
