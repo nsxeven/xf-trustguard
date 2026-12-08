@@ -1,0 +1,62 @@
+{
+  "src": {
+    "files": 71,
+    "code": 4281,
+    "comment": 1262,
+    "blank": 750,
+    "by_dir": {
+      "Admin": {
+        "files": 2,
+        "code": 169
+      },
+      "Core": {
+        "files": 29,
+        "code": 2023
+      },
+      "Cron": {
+        "files": 1,
+        "code": 59
+      },
+      "Data": {
+        "files": 7,
+        "code": 465
+      },
+      "Listener": {
+        "files": 1,
+        "code": 13
+      },
+      "Option": {
+        "files": 1,
+        "code": 50
+      },
+      "Service": {
+        "files": 4,
+        "code": 345
+      },
+      "Setup": {
+        "files": 1,
+        "code": 92
+      },
+      "Signal": {
+        "files": 19,
+        "code": 858
+      },
+      "XF": {
+        "files": 6,
+        "code": 207
+      }
+    }
+  },
+  "tests": {
+    "files": 11,
+    "code": 1476,
+    "comment": 87,
+    "blank": 210,
+    "by_dir": {
+      "tests": {
+        "files": 11,
+        "code": 1476
+      }
+    }
+  }
+}

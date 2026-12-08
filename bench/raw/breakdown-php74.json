@@ -1,0 +1,10 @@
+{
+    "php": "7.4.33",
+    "iterations": 20000,
+    "median_us": {
+        "settings": 1.5,
+        "engine": 25.5,
+        "prepare": 45.2,
+        "total": 73.1
+    }
+}

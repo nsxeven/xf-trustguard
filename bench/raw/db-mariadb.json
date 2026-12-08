@@ -1,0 +1,299 @@
+{
+    "iterations": 10000,
+    "queries": {
+        "state_get": {
+            "median_us": 183.6,
+            "p95_us": 383.8,
+            "p99_us": 585.6,
+            "max_us": 13023.1,
+            "mean_us": 212.9,
+            "handler_per_call": {
+                "Handler_read_key": 1
+            },
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_user_state",
+                    "type": "const",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "rows": "1",
+                    "Extra": ""
+                }
+            ]
+        },
+        "change_log": {
+            "median_us": 233.2,
+            "p95_us": 508.3,
+            "p99_us": 760.6,
+            "max_us": 4028.5,
+            "mean_us": 278,
+            "handler_per_call": {
+                "Handler_read_key": 1,
+                "Handler_read_rnd_next": 1,
+                "Handler_icp_attempts": 0,
+                "Handler_icp_match": 0,
+                "Handler_read_next": 0,
+                "Handler_read_rnd": 0,
+                "Handler_tmp_write": 0
+            },
+            "explain": [
+                {
+                    "table": "xf_change_log",
+                    "type": "range",
+                    "possible_keys": "content_type_content_id_date,content_type_date,edit_date",
+                    "key": "content_type_content_id_date",
+                    "key_len": "35",
+                    "rows": "1",
+                    "Extra": "Using index condition; Using where; Using temporary; Using filesort"
+                }
+            ]
+        },
+        "ip_history": {
+            "median_us": 157.3,
+            "p95_us": 365.6,
+            "p99_us": 553.4,
+            "max_us": 2770.1,
+            "mean_us": 190.5,
+            "handler_per_call": {
+                "Handler_read_key": 1,
+                "Handler_read_prev": 2.5
+            },
+            "explain": [
+                {
+                    "table": "xf_ip",
+                    "type": "range",
+                    "possible_keys": "user_id_log_date,log_date",
+                    "key": "user_id_log_date",
+                    "key_len": "8",
+                    "rows": "1",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "counters_fetch": {
+            "median_us": 148.4,
+            "p95_us": 396.3,
+            "p99_us": 592.6,
+            "max_us": 5270.1,
+            "mean_us": 190,
+            "handler_per_call": {
+                "Handler_read_key": 7
+            },
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_counter",
+                    "type": "range",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "12",
+                    "rows": "7",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "counters_upsert": {
+            "median_us": 1948.3,
+            "p95_us": 4767.4,
+            "p99_us": 10249.9,
+            "max_us": 120414.9,
+            "mean_us": 2384.1,
+            "handler_per_call": {
+                "Handler_read_key": 2,
+                "Handler_update": 2,
+                "Handler_write": 7
+            },
+            "explain": []
+        },
+        "state_upsert": {
+            "median_us": 1842.9,
+            "p95_us": 5200.2,
+            "p99_us": 10176.6,
+            "max_us": 63363.6,
+            "mean_us": 2305.4,
+            "handler_per_call": {
+                "Handler_read_key": 1,
+                "Handler_update": 1,
+                "Handler_write": 1
+            },
+            "explain": []
+        },
+        "event_insert": {
+            "median_us": 1841.4,
+            "p95_us": 4675.4,
+            "p99_us": 9880.8,
+            "max_us": 67310.5,
+            "mean_us": 2242.1,
+            "handler_per_call": {
+                "Handler_write": 1
+            },
+            "explain": []
+        },
+        "counters_fetch_150_keys": {
+            "median_us": 535.7,
+            "p95_us": 877.1,
+            "p99_us": 1207,
+            "max_us": 2123.1,
+            "mean_us": 583.6
+        },
+        "counters_upsert_150_rows": {
+            "median_us": 2776.2,
+            "p95_us": 3724.6,
+            "p99_us": 15121.9,
+            "max_us": 40453.3,
+            "mean_us": 3156.4
+        }
+    },
+    "server": "11.4.14-MariaDB",
+    "server_vars": {
+        "innodb_buffer_pool_size": "1073741824",
+        "innodb_flush_log_at_trx_commit": "1",
+        "innodb_doublewrite": "ON",
+        "sync_binlog": "0",
+        "log_bin": "OFF"
+    },
+    "check_reads": {
+        "median_us": 756.5,
+        "p95_us": 1527.1,
+        "p99_us": 2100.2,
+        "max_us": 13620.5,
+        "mean_us": 871.4
+    },
+    "commit_writes": {
+        "median_us": 5621.9,
+        "p95_us": 17859.1,
+        "p99_us": 28963.5,
+        "max_us": 152971.6,
+        "mean_us": 6931.5
+    },
+    "check_total": {
+        "median_us": 6557.3,
+        "p95_us": 18851.5,
+        "p99_us": 29794.2,
+        "max_us": 153857.7,
+        "mean_us": 7803
+    },
+    "sizes": {
+        "xf_change_log": {
+            "rows": 200000,
+            "data_mb": 12.5,
+            "index_mb": 19.5,
+            "bytes_per_row": 168
+        },
+        "xf_ip": {
+            "rows": 3000000,
+            "data_mb": 159.7,
+            "index_mb": 331.7,
+            "bytes_per_row": 172
+        },
+        "xf_nsx_tg_counter": {
+            "rows": 1211900,
+            "data_mb": 81.6,
+            "index_mb": 40.6,
+            "bytes_per_row": 106
+        },
+        "xf_nsx_tg_event": {
+            "rows": 1010700,
+            "data_mb": 196.7,
+            "index_mb": 92.2,
+            "bytes_per_row": 300
+        },
+        "xf_nsx_tg_user_state": {
+            "rows": 1000000,
+            "data_mb": 186.7,
+            "index_mb": 19.5,
+            "bytes_per_row": 216
+        }
+    },
+    "prune": {
+        "event_older_than_90d": {
+            "rows_deleted": 100248,
+            "batches": 21,
+            "total_ms": 1875.9,
+            "ms_per_5000_batch_median": 77.3,
+            "us_per_row": 18.71,
+            "empty_run_ms": 2.02,
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_event",
+                    "type": "range",
+                    "key": "event_date",
+                    "rows": "221188",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "domain_counters_unused_90d": {
+            "rows_deleted": 3907,
+            "batches": 1,
+            "total_ms": 787.2,
+            "ms_per_5000_batch_median": 787.2,
+            "us_per_row": 201.49,
+            "empty_run_ms": 0.59,
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_counter",
+                    "type": "range",
+                    "key": "kind_last_seen",
+                    "rows": "3907",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "short_counters_older_7d": {
+            "rows_deleted": 58537,
+            "batches": 12,
+            "total_ms": 10668.3,
+            "ms_per_5000_batch_median": 709.9,
+            "us_per_row": 182.25,
+            "empty_run_ms": 1941.68,
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_counter",
+                    "type": "range",
+                    "key": "kind_last_seen",
+                    "rows": "1171792",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "short_counters_alt_kind_in_list": {
+            "rows_deleted": 58334,
+            "batches": 12,
+            "total_ms": 426.6,
+            "ms_per_5000_batch_median": 35.9,
+            "us_per_row": 7.31,
+            "empty_run_ms": 3.97,
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_counter",
+                    "type": "range",
+                    "key": "kind_last_seen",
+                    "rows": "117795",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "user_state_idle_90d": {
+            "rows_deleted": 99284,
+            "batches": 20,
+            "total_ms": 2891.6,
+            "ms_per_5000_batch_median": 47.9,
+            "us_per_row": 29.12,
+            "empty_run_ms": 4.51,
+            "explain": [
+                {
+                    "table": "xf_nsx_tg_user_state",
+                    "type": "range",
+                    "key": "last_seen",
+                    "rows": "239660",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "empty_short_counter_run_ms": {
+            "shipped_kind_not_2": 1866.85,
+            "alt_kind_in_list": 0.09
+        }
+    }
+}
