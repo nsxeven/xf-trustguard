@@ -74,6 +74,20 @@ table.dataList { width: 100%; border-collapse: collapse; }
 .pageNav span, .pageNav a { padding: 3px 9px; border: 1px solid #c6d0da; border-radius: 3px; background: #fff; color: #2b5d8a; text-decoration: none; }
 .pageNav .current { background: #2577b1; color: #fff; border-color: #1f6699; }
 .empty { padding: 18px 12px; color: #6b7785; }
+.blockMessage { padding: 9px 12px 9px 34px; border-radius: 3px; margin-bottom: 12px; border: 1px solid; position: relative; }
+.blockMessage::before { position: absolute; left: 12px; top: 8px; font-weight: 700; }
+.blockMessage--warning { background: #fff4e5; border-color: #f0c27b; color: #6b4300; }
+.blockMessage--warning::before { content: "!"; }
+.blockMessage--important { background: #eaf3fb; border-color: #9cc3e5; color: #1d4c75; }
+.blockMessage--important::before { content: "i"; }
+.sample-note { color: #8a97a5; font-size: 11px; margin: -8px 0 12px; }
+table.rates { border-collapse: collapse; width: 100%; max-width: 640px; }
+.rates th, .rates td { padding: 5px 10px; text-align: right; border-bottom: 1px solid #e3e8ee; }
+.rates th:first-child, .rates td:first-child { text-align: left; }
+.rates th { color: #4a5a6a; font-weight: 600; font-size: 12px; }
+.pct { color: #6b7785; font-size: 11px; margin-left: 5px; }
+.hint { margin-top: 10px; color: #46525e; }
+.block-body { padding: 10px 12px; }
 """
 
 
@@ -103,7 +117,7 @@ def control(key, fmt, default):
     kind = fmt["kind"]
     if kind == "radio":
         rows = "".join(
-            f'<label><input type="radio" name="{key}"{" checked" if value == default else ""}> {esc(text)}</label>'
+            f'<label><input type="radio" name="{key}"{" checked" if value == str(default) else ""}> {esc(text)}</label>'
             for value, text in fmt["choices"])
         return f'<div class="radio">{rows}</div>'
     if kind == "onoff":
@@ -125,8 +139,14 @@ def options_page():
     index = "".join(
         f'<a href="#{gid}">TrustGuard {i}. {esc(title)}<small>{esc(desc)} ({len(entries)} options)</small></a>'
         for i, (gid, title, desc, entries) in enumerate(GROUPS, start=1))
-    body = ('<h1>Options</h1><p class="p-description">TrustGuard settings are split into ten groups. '
+    basic = sum(len(entries) for gid, _, _, entries in GROUPS if gid != "nsxTgAdvanced")
+    body = ('<h1>Options</h1><p class="p-description">TrustGuard settings are split into ten groups '
+            f'({basic} options in groups 1 to 9, the rest under Advanced). '
             'Each group opens as its own options page in XenForo; they are shown one after another here.</p>'
+            '<div class="blockMessage blockMessage--warning">TrustGuard skipped 3 checks in the last 24 hours because '
+            'of errors. Those posts went through unchecked. See Logs &gt; Server error log (one entry per hour).</div>'
+            '<p class="sample-note">Sample warning. It appears at the top of TrustGuard\'s option pages only when checks '
+            'failed or the report limit was reached in the last 24 hours.</p>'
             f'<div class="block"><div class="block-header">TrustGuard option groups</div>'
             f'<div class="groupList">{index}</div></div>')
     for i, (gid, title, desc, entries) in enumerate(GROUPS, start=1):
@@ -145,20 +165,46 @@ def options_page():
 SAMPLE_EVENTS = [
     ("Today at 14:02", "oldtimer_2019", "Post #88412", 92, 67, 4, [
         ("Dormant account posting links", 18, "high"), ("Same link repeated", 16, "high"),
-        ("Executable or archive link", 12, "medium")], 4, "Queued, links held, staff alerted, contained", False),
+        ("Executable or archive link", 12, "medium")], 4, "Not reported: member already has an open report", False),
     ("Today at 13:47", "oldtimer_2019", "Post #88407", 71, 52, 3, [
         ("Dormant account posting links", 18, "high"), ("Same domain across threads", 10, "medium"),
-        ("New network or country", 6, "medium")], 3, "Queued, links held, staff alerted", False),
+        ("New network or country", 6, "medium")], 3, "Reported", False),
     ("Today at 11:20", "fresh_account", "Thread #20931", 48, 48, 2, [
         ("New account or few messages", 25, "high"), ("Shortener, raw IP, punycode or suspicious TLD", 10, "medium"),
-        ("Domain new to this user", 11, "medium")], 1, "Queued, links held", False),
+        ("Domain new to this user", 11, "medium")], 1, "Not reported: hourly report limit reached", False),
     ("Yesterday at 22:15", "translator_kim", "Post #88120", 27, 20, 1, [
         ("Same link repeated", 8, "medium"), ("Domain not on the allow list", 4, "medium"),
-        ("Domain new to this user", 3, "medium")], 0, "Queued", True),
-    ("Yesterday at 09:41", "Deleted user 5512", "Conversation (not sent)", 33, 33, 1, [
+        ("Domain new to this user", 3, "medium")], 0, "Logged", True),
+    ("Yesterday at 09:41", "Deleted user 5512", "Conversation #4410", 47, 33, 2, [
         ("Messages to many recipients", 16, "high"), ("Shortener, raw IP, punycode or suspicious TLD", 10, "medium")],
-     0, "Logged only (shadow mode)", False),
+     0, "Reported", False),
 ]
+
+# Tier counts for the sample rate panel: (tier, last 24 h, last 7 days).
+SAMPLE_RATES = [(0, 11408, 80115), (1, 212, 1390), (2, 9, 61), (3, 3, 17), (4, 1, 5)]
+SAMPLE_REPORTS = (13, 81)
+
+
+def rates_panel():
+    day_total = sum(day for _, day, _ in SAMPLE_RATES)
+    week_total = sum(week for _, _, week in SAMPLE_RATES)
+
+    def cell(n, total):
+        return f'{n:,}<span class="pct">{n * 100 / total:.2f}%</span>'
+
+    rows = f'<tr><td>Scored</td><td>{day_total:,}</td><td>{week_total:,}</td></tr>'
+    for tier, day, week in SAMPLE_RATES:
+        label = "Below tier 1" if tier == 0 else f'<span class="tier tier-{tier}">{tier}</span>'
+        rows += f'<tr><td>{label}</td><td>{cell(day, day_total)}</td><td>{cell(week, week_total)}</td></tr>'
+    rows += f'<tr><td>Reports filed</td><td>{SAMPLE_REPORTS[0]}</td><td>{SAMPLE_REPORTS[1]}</td></tr>'
+    report_pct = sum(week for tier, _, week in SAMPLE_RATES if tier >= 2) * 100 / week_total
+    hint = ("Aim for reports that moderators nearly always act on. If they do, the thresholds are about right."
+            if report_pct <= 2 else "Raise the tier 2 score.")
+    return ('<div class="block"><div class="block-header">Share of scored link posts by tier</div><div class="block-body">'
+            '<table class="rates"><tr><th></th><th>Last 24 hours</th><th>Last 7 days</th></tr>' + rows + '</table>'
+            f'<div class="hint"><b>Tuning:</b> {esc(hint)}</div>'
+            f'<div class="hint">Automatic reports in the last 24 hours: {SAMPLE_REPORTS[0]} (limit 20 per hour)</div>'
+            '</div></div>')
 
 
 def review_page():
@@ -183,14 +229,21 @@ def review_page():
                  f'<td>{esc(action)}{status}</td><td>{button}</td></tr>')
     table = ('<table class="dataList"><tr><th>Time</th><th>Member</th><th>Where</th><th>Score</th><th>Tier</th>'
              f'<th>Top signals</th><th>Action</th><th></th></tr>{rows}</table>')
-    body = ('<h1>TrustGuard review</h1><p class="p-description">Scored items, newest first. Approve or delete the '
-            'content itself in the approval queue; "Clear user" resets the member\'s score and link hold.</p>'
+    body = ('<h1>TrustGuard review</h1><p class="p-description">Scored link posts, newest first. Reports go to the '
+            'normal report queue; handle the content there. "Clear user" resets the member\'s score, link hold and '
+            'rate limit.</p>'
+            '<div class="blockMessage blockMessage--warning">The limit of 20 automatic reports per hour was reached in '
+            'the last 24 hours; 4 items were only logged. Check the list below, and raise the limit or the thresholds '
+            'if needed.</div>'
+            '<p class="sample-note">Sample warning. Shown only when the hourly report limit was reached or checks failed '
+            'in the last 24 hours. In Shadow mode a blue note says that no reports are filed.</p>'
+            + rates_panel()
             + filters
             + f'<div class="block">{table}<div class="block-footer">5 events</div></div>'
-            + '<div class="pageNav"><span class="current">1</span><a href="#">2</a><a href="#">3</a><a href="#">Next</a></div>'
+            + '<div class="pageNav"><a href="#">Newer</a><a href="#">Older</a></div>'
             + '<h1 style="margin-top:28px;font-size:16px">Empty state (same page, no matches)</h1>'
-            + '<div class="block"><div class="empty">Nothing matches these filters. In shadow mode, items appear here '
-              'once a member\'s post reaches tier 1 or the "Log items from" score.</div>'
+            + '<div class="block"><div class="empty">Nothing matches these filters. Items appear here once a member\'s '
+              'link post reaches tier 1 or the "Log items from" score.</div>'
               '<div class="block-footer">0 events</div></div>')
     return page("TrustGuard review", "TrustGuard review", body)
 
