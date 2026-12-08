@@ -30,7 +30,7 @@ Reports go into XenForo's normal report queue. At most one open report per membe
 
 | Option | Default | What it does |
 |---|---|---|
-| Reporter account | empty | User name the reports are filed as. Create a plain member account such as "TrustGuard" for this. Without one nothing is reported and the review page shows a warning. |
+| Reporter account | empty | User name the reports are filed as. Create a plain member account such as "TrustGuard" for this. It must be an active, unbanned account that is allowed to report posts. Without one, or if the account cannot report (banned, disabled or no permission), items stay log-only and the review page shows a warning. |
 | Most automatic reports per hour | 20 | Past this, items are only logged and the review page shows a warning, so a wave cannot flood the report queue. |
 
 ## 3. Trust & domain lists

@@ -83,7 +83,9 @@ GROUPS = [
      "Reports go into XenForo's normal report queue. At most one open report per member, one per member per day.", [
          ("reporterUsername", "Reporter account",
           "User name the reports are filed as. Create a plain member account such as \"TrustGuard\" for this. "
-          "Without one nothing is reported and the review page shows a warning.",
+          "It must be an active, unbanned account that is allowed to report posts. "
+          "Without one, or if the account cannot report (banned, disabled or no permission), items stay "
+          "log-only and the review page shows a warning.",
           dict(TEXT, validator="reporter")),
          ("reportsPerHour", "Most automatic reports per hour",
           "Past this, items are only logged and the review page shows a warning, so a wave cannot flood the "
