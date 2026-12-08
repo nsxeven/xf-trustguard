@@ -15,7 +15,7 @@ assignees: ''
 **Tier and scores**
 - Tier:
 - Item score / running score:
-- Mode (Shadow / Enforce) and preset (Normal / Heightened):
+- Mode (Shadow / Live), check scope and threat level (Low / Normal / High):
 
 **Signals that fired**
 <!-- The chips from the review page, with their points and hover reasons. -->

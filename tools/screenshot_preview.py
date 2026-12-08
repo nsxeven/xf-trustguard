@@ -17,10 +17,9 @@ IMAGES = PREVIEW.parent / "img"
 
 # Option group ID and file name part, in display order (tools/options_spec.py).
 GROUP_IMAGES = [
-    ("nsxTgStatus", "status"), ("nsxTgThresholds", "thresholds"), ("nsxTgLinks", "links"),
-    ("nsxTgRepeats", "repeats"), ("nsxTgAccount", "account"), ("nsxTgDm", "dm"),
-    ("nsxTgTrust", "trust"), ("nsxTgLists", "lists"), ("nsxTgPrivacy", "privacy"),
-    ("nsxTgAdvanced", "advanced"),
+    ("nsxTgStatus", "status"), ("nsxTgReports", "reports"), ("nsxTgTrust", "trust"),
+    ("nsxTgLinks", "links"), ("nsxTgRepeats", "repeats"), ("nsxTgAccount", "account"),
+    ("nsxTgActions", "actions"), ("nsxTgAdvanced", "advanced"),
 ]
 
 

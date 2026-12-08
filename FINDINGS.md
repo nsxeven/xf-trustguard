@@ -43,9 +43,9 @@ The documentation doesn't mention a built-in email for logins from a new device,
 
 ### 2. The add-on (NSX/TrustGuard)
 
-TrustGuard is a free, MIT-licensed XenForo 2.x add-on. It scores posts and DMs from every account at submit time, whatever the account's age or post count. The signals are:
+TrustGuard is a free, MIT-licensed XenForo 2.x add-on. It scores posts and DMs that contain links, from every account, at submit time, whatever the account's age or post count. Text-only posts are skipped by default and left to member reports (there's an option to check everything). The signals are:
 
-- the same link posted repeatedly, near-duplicate posts, and risky link types (shorteners, raw IPs, lookalike domains, executable or archive links on unknown hosts)
+- the same link posted repeatedly, near-duplicate posts, and risky link types (shorteners, raw IPs, lookalike domains, executable or archive links)
 - domains the user has never posted before
 - account age and message count
 - a long-dormant account that suddenly bursts into activity
@@ -54,9 +54,9 @@ TrustGuard is a free, MIT-licensed XenForo 2.x add-on. It scores posts and DMs f
 - DMs fanned out to many people
 - edits that add links to old posts
 
-Every weight and threshold is an admin option, with Normal and Heightened presets. Shadow mode (log only) is on by default. When enforcement is on, the strongest actions are: send to the moderation queue, hold the user's links, alert staff, and log the user out and move them to a quarantine group. It never bans anyone automatically, and every action can be reversed. IPs and URLs are stored as hashes, and the checks done during posting are kept small.
+It's a flag system, not a gatekeeper. Each item gets a score from 0 to 100: 40 and up is "Watch" (logged on an admin page), 70 and up is "Report" (one report goes into XenForo's normal report queue, at most one open report per member and a set number per hour). So moderators keep working the report queue they already use. A Low / Normal / High threat level moves those lines, and each check can be switched off or set to Low, Medium or High. Shadow mode (log only, no reports) is on by default. Holding posts, holding links, rate limits, refusing DMs and logging a member out are all optional and off by default. It never bans anyone. IPs and URLs are stored as hashes, and the checks done during posting are kept small.
 
-It has not been tested on a real XenForo install, because I don't have a licensed one. Please try it on a staging copy in shadow mode for a week or two, check what it would have flagged, and adjust weights and trusted groups before turning anything on. There is a paid add-on (Xon's Signup abuse detection and blocking) that already covers link scoring and some login signals, so it may be worth comparing the two.[^18]
+It has not been tested on a real XenForo install, because I don't have a licensed one. Please try it on a staging copy in shadow mode for a week or two, check what it would have reported, and adjust the threat level, check strengths and trusted groups before turning reports on. There is a paid add-on (Xon's Signup abuse detection and blocking) that already covers link scoring and some login signals, so it may be worth comparing the two.[^18]
 
 ### 3. Advice for members
 
@@ -67,7 +67,8 @@ It has not been tested on a real XenForo install, because I don't have a license
 ## Limits
 
 - None of this stops a stolen password on day one. The add-on reacts to what the account does after login, and 2FA is still the main defence.
-- Scoring will flag some legitimate users, especially uploaders who post many mirror links. That is why shadow mode, trusted groups and staff review come first.
+- Scoring will flag some legitimate users, especially uploaders who post many mirror links. That is why shadow mode, trusted groups and staff review come first, and why it only reports instead of acting on its own.
+- With the default "links only" scope, text-only spam isn't scored at all. That's on purpose, to keep the cost per post at zero for the bulk of posts.
 - Some option names, defaults and hooks above need to be checked on your XenForo version before anyone relies on them.
 
 ## Sources

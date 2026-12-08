@@ -10,10 +10,11 @@ data. Styling only approximates the XenForo 2.x admin control panel.
     python tools/build_preview.py
 """
 import html
+import re
 from pathlib import Path
 
 from build_data import default_text, explain_with_default, php_defaults
-from options_spec import GROUPS
+from options_spec import GROUPS, NOT_BASIC
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "preview"
@@ -64,7 +65,8 @@ table.dataList { width: 100%; border-collapse: collapse; }
 .score { font-size: 15px; font-weight: 700; }
 .muted { color: #8a97a5; font-size: 11px; }
 .tier { display: inline-block; min-width: 20px; text-align: center; padding: 1px 6px; border-radius: 3px; color: #fff; font-weight: 700; background: #8a9aa9; }
-.tier-1 { background: #c9a227; } .tier-2 { background: #d9822b; } .tier-3 { background: #c8452c; } .tier-4 { background: #8e1b1b; }
+.tier-0 { background: #7a8a99; } .tier-1 { background: #c9a227; } .tier-2 { background: #d9822b; } .tier-3 { background: #8e1b1b; }
+table.checks td { padding: 3px 14px 3px 0; } table.checks td:first-child { min-width: 270px; }
 .chip { display: inline-block; margin: 1px 2px; padding: 1px 7px; border-radius: 10px; font-size: 11px; white-space: nowrap; background: #eef3f8; border: 1px solid #d3dde8; }
 .chip-high { background: #fde8e8; border-color: #f2b8b8; color: #8a1f1f; }
 .chip-medium { background: #fff4e0; border-color: #f0d29a; color: #7a5200; }
@@ -113,8 +115,35 @@ def page(title, nav_selected, body):
 """
 
 
+LEVELS = {0: "OK", 1: "Watch", 2: "Report", 3: "Very high"}
+
+
+def signal_checks():
+    """Signal group => [label, ...] in Registry order, read from the PHP files."""
+    signal_dir = ROOT / "src" / "addons" / "NSX" / "TrustGuard" / "Signal"
+    order = re.findall(r"new (\w+)\(\)", (signal_dir / "Registry.php").read_text(encoding="utf-8"))
+    groups = {}
+    for name in order:
+        source = (signal_dir / f"{name}.php").read_text(encoding="utf-8")
+        signal_id = re.search(r"function id\(\)\s*\{\s*return '(\w+)'", source).group(1)
+        if signal_id == "deny_list":
+            continue
+        label = re.search(r"function label\(\)\s*\{\s*return '([^']+)'", source).group(1)
+        group = re.search(r"GROUP_(CONTENT|BEHAVIOUR|ACCOUNT)", source.split("function group", 1)[1]).group(1).lower()
+        groups.setdefault(group, []).append(label)
+    return groups
+
+
+SIGNAL_CHECKS = signal_checks()
+
+
 def control(key, fmt, default):
     kind = fmt["kind"]
+    if kind == "checks":
+        options = "".join(f"<option{' selected' if s == 'Medium' else ''}>{s}</option>" for s in ("Off", "Low", "Medium", "High"))
+        rows = "".join(f'<tr><td>{esc(label)}</td><td><select>{options}</select></td></tr>'
+                       for label in SIGNAL_CHECKS[fmt["group"]])
+        return f'<table class="checks">{rows}</table>'
     if kind == "radio":
         rows = "".join(
             f'<label><input type="radio" name="{key}"{" checked" if value == str(default) else ""}> {esc(text)}</label>'
@@ -139,9 +168,9 @@ def options_page():
     index = "".join(
         f'<a href="#{gid}">TrustGuard {i}. {esc(title)}<small>{esc(desc)} ({len(entries)} options)</small></a>'
         for i, (gid, title, desc, entries) in enumerate(GROUPS, start=1))
-    basic = sum(len(entries) for gid, _, _, entries in GROUPS if gid != "nsxTgAdvanced")
-    body = ('<h1>Options</h1><p class="p-description">TrustGuard settings are split into ten groups '
-            f'({basic} options in groups 1 to 9, the rest under Advanced). '
+    basic = sum(len(entries) for gid, _, _, entries in GROUPS if gid not in NOT_BASIC)
+    body = ('<h1>Options</h1><p class="p-description">TrustGuard settings are split into eight groups. '
+            f'Groups 1 to 6 hold the {basic} settings most boards need; Optional actions (all off) and Advanced follow. '
             'Each group opens as its own options page in XenForo; they are shown one after another here.</p>'
             '<div class="blockMessage blockMessage--warning">TrustGuard skipped 3 checks in the last 24 hours because '
             'of errors. Those posts went through unchecked. See Logs &gt; Server error log (one entry per hour).</div>'
@@ -163,25 +192,25 @@ def options_page():
 
 
 SAMPLE_EVENTS = [
-    ("Today at 14:02", "oldtimer_2019", "Post #88412", 92, 67, 4, [
+    ("Today at 14:02", "oldtimer_2019", "Post #88412", 100, 100, 3, [
         ("Dormant account posting links", 18, "high"), ("Same link repeated", 16, "high"),
         ("Executable or archive link", 12, "medium")], 4, "Not reported: member already has an open report", False),
-    ("Today at 13:47", "oldtimer_2019", "Post #88407", 71, 52, 3, [
+    ("Today at 13:47", "oldtimer_2019", "Post #88407", 83, 61, 2, [
         ("Dormant account posting links", 18, "high"), ("Same domain across threads", 10, "medium"),
         ("New network or country", 6, "medium")], 3, "Reported", False),
-    ("Today at 11:20", "fresh_account", "Thread #20931", 48, 48, 2, [
+    ("Today at 11:20", "fresh_account", "Thread #20931", 77, 77, 2, [
         ("New account or few messages", 25, "high"), ("Shortener, raw IP, punycode or suspicious TLD", 10, "medium"),
         ("Domain new to this user", 11, "medium")], 1, "Not reported: hourly report limit reached", False),
-    ("Yesterday at 22:15", "translator_kim", "Post #88120", 27, 20, 1, [
+    ("Yesterday at 22:15", "translator_kim", "Post #88120", 43, 32, 1, [
         ("Same link repeated", 8, "medium"), ("Domain not on the allow list", 4, "medium"),
         ("Domain new to this user", 3, "medium")], 0, "Logged", True),
-    ("Yesterday at 09:41", "Deleted user 5512", "Conversation #4410", 47, 33, 2, [
+    ("Yesterday at 09:41", "Deleted user 5512", "Conversation #4410", 72, 53, 2, [
         ("Messages to many recipients", 16, "high"), ("Shortener, raw IP, punycode or suspicious TLD", 10, "medium")],
      0, "Reported", False),
 ]
 
-# Tier counts for the sample rate panel: (tier, last 24 h, last 7 days).
-SAMPLE_RATES = [(0, 11408, 80115), (1, 212, 1390), (2, 9, 61), (3, 3, 17), (4, 1, 5)]
+# Level counts for the sample rate panel: (level, last 24 h, last 7 days).
+SAMPLE_RATES = [(0, 11408, 80115), (1, 212, 1390), (2, 10, 66), (3, 3, 17)]
 SAMPLE_REPORTS = (13, 81)
 
 
@@ -194,13 +223,13 @@ def rates_panel():
 
     rows = f'<tr><td>Scored</td><td>{day_total:,}</td><td>{week_total:,}</td></tr>'
     for tier, day, week in SAMPLE_RATES:
-        label = "Below tier 1" if tier == 0 else f'<span class="tier tier-{tier}">{tier}</span>'
+        label = f'<span class="tier tier-{tier}">{LEVELS[tier]}</span>'
         rows += f'<tr><td>{label}</td><td>{cell(day, day_total)}</td><td>{cell(week, week_total)}</td></tr>'
     rows += f'<tr><td>Reports filed</td><td>{SAMPLE_REPORTS[0]}</td><td>{SAMPLE_REPORTS[1]}</td></tr>'
     report_pct = sum(week for tier, _, week in SAMPLE_RATES if tier >= 2) * 100 / week_total
     hint = ("Aim for reports that moderators nearly always act on. If they do, the thresholds are about right."
-            if report_pct <= 2 else "Raise the tier 2 score.")
-    return ('<div class="block"><div class="block-header">Share of scored link posts by tier</div><div class="block-body">'
+            if report_pct <= 2 else "Set the threat level to Low.")
+    return ('<div class="block"><div class="block-header">Share of scored items by level</div><div class="block-body">'
             '<table class="rates"><tr><th></th><th>Last 24 hours</th><th>Last 7 days</th></tr>' + rows + '</table>'
             f'<div class="hint"><b>Tuning:</b> {esc(hint)}</div>'
             f'<div class="hint">Automatic reports in the last 24 hours: {SAMPLE_REPORTS[0]} (limit 20 per hour)</div>'
@@ -208,9 +237,9 @@ def rates_panel():
 
 
 def review_page():
-    filters = ('<div class="filters"><span><b>Tier</b> <a class="button">All (including logged)</a> '
-               '<a class="button is-active">Tier 1 and up</a> <a class="button">Tier 2 and up</a> '
-               '<a class="button">Tier 3 and up</a> <a class="button">Tier 4 and up</a></span>'
+    filters = ('<div class="filters"><span><b>Level</b> <a class="button">All (including logged)</a> '
+               '<a class="button is-active">Watch and up</a> <a class="button">Report and up</a> '
+               '<a class="button">Very high and up</a></span>'
                '<span><b>Period</b> <a class="button">Last 24 hours</a> <a class="button is-active">Last 7 days</a> '
                '<a class="button">Last 30 days</a> <a class="button">Everything kept</a></span>'
                '<a class="button">Include cleared</a></div>')
@@ -224,13 +253,14 @@ def review_page():
         status = '<span class="label-green">Cleared</span>' if cleared else ""
         button = "" if cleared else '<span class="button">Clear user</span>'
         rows += (f'<tr><td>{esc(when)}</td><td>{member_html}</td><td>{where_html}</td>'
-                 f'<td><span class="score">{score}</span><div class="muted">running {running}</div></td>'
-                 f'<td><span class="tier tier-{tier}">{tier}</span></td><td>{chip_html}</td>'
+                 f'<td><span class="score">{score}</span><div class="muted">member {running}</div></td>'
+                 f'<td><span class="tier tier-{tier}">{LEVELS[tier]}</span></td><td>{chip_html}</td>'
                  f'<td>{esc(action)}{status}</td><td>{button}</td></tr>')
-    table = ('<table class="dataList"><tr><th>Time</th><th>Member</th><th>Where</th><th>Score</th><th>Tier</th>'
+    table = ('<table class="dataList"><tr><th>Time</th><th>Member</th><th>Where</th><th>Score</th><th>Level</th>'
              f'<th>Top signals</th><th>Action</th><th></th></tr>{rows}</table>')
-    body = ('<h1>TrustGuard review</h1><p class="p-description">Scored link posts, newest first. Reports go to the '
-            'normal report queue; handle the content there. "Clear user" resets the member\'s score, link hold and '
+    body = ('<h1>TrustGuard review</h1><p class="p-description">Scored items, newest first. Scores run from 0 to '
+            '100: Watch from 40, Report from 70 at the Normal threat level. Chips show the points of each check. '
+            'Reports go to the normal report queue; handle the content there. "Clear user" resets the member\'s score, link hold and '
             'rate limit.</p>'
             '<div class="blockMessage blockMessage--warning">The limit of 20 automatic reports per hour was reached in '
             'the last 24 hours; 4 items were only logged. Check the list below, and raise the limit or the thresholds '
@@ -242,8 +272,8 @@ def review_page():
             + f'<div class="block">{table}<div class="block-footer">5 events</div></div>'
             + '<div class="pageNav"><a href="#">Newer</a><a href="#">Older</a></div>'
             + '<h1 style="margin-top:28px;font-size:16px">Empty state (same page, no matches)</h1>'
-            + '<div class="block"><div class="empty">Nothing matches these filters. Items appear here once a member\'s '
-              'link post reaches tier 1 or the "Log items from" score.</div>'
+            + '<div class="block"><div class="empty">Nothing matches these filters. Items appear here once they '
+              'reach Watch or the "Log items from" score.</div>'
               '<div class="block-footer">0 events</div></div>')
     return page("TrustGuard review", "TrustGuard review", body)
 

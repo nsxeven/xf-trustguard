@@ -9,7 +9,7 @@ This guide covers a first install, upgrades and uninstalling. TrustGuard 0.1.0 h
 - An admin account with permission to manage add-ons.
 - Optional: the PHP `intl` extension. TrustGuard has its own punycode code for when it is missing.
 
-TrustGuard adds five small tables (`xf_nsx_tg_user_state`, `xf_nsx_tg_counter`, `xf_nsx_tg_event`, `xf_nsx_tg_stat` for hourly tier counts, `xf_nsx_tg_erase` for user cleanups waiting for the cron), one admin permission, one admin page under *Logs*, ten option groups, one template modification (a warning box on its own option pages) and one hourly cron entry. It extends five XenForo services (thread creator, thread replier, post editor, conversation creator, conversation replier) and listens for user deletion so it can erase that member's data.
+TrustGuard adds five small tables (`xf_nsx_tg_user_state`, `xf_nsx_tg_counter`, `xf_nsx_tg_event`, `xf_nsx_tg_stat` for hourly level counts, `xf_nsx_tg_erase` for user cleanups waiting for the cron), one admin permission, one admin page under *Logs*, ten option groups, one template modification (a warning box on its own option pages) and one hourly cron entry. It extends five XenForo services (thread creator, thread replier, post editor, conversation creator, conversation replier) and listens for user deletion so it can erase that member's data.
 
 ## Install
 
@@ -50,18 +50,16 @@ Open *Setup > Options > TrustGuard 1. Status & mode*. *Mode* should be *Shadow (
 
 ### 5. Create the reporter account
 
-TrustGuard files its reports into XenForo's report queue as a normal member account. Register a plain account, for example "TrustGuard", and enter its user name as *Reporter account* in *TrustGuard 2. Flags & actions*. Without it nothing is reported, and the review page says so.
+TrustGuard files its reports into XenForo's report queue as a normal member account. Register a plain account, for example "TrustGuard", and enter its user name as *Reporter account* in *TrustGuard 2. Reports*. Without it nothing is reported, and the review page says so.
 
-![Flags & actions](img/options-02-thresholds.png)
+![Reports](img/options-02-reports.png)
 
 ### 6. Set trusted groups and the allow list
 
-- *TrustGuard 7. Trusted groups & exemptions*: pick the groups that post many links for good reasons (uploaders, developers, translators). Their link and behaviour points are multiplied by 0.3.
-- *TrustGuard 8. Domain lists*: look over the allow list (18 file and store hosts by default) and add the hosts your members use. An entry matches that host with or without `www.`; write `*.example.com` to include subdomains. Put your own forum's name in *Protected brand names* (Advanced).
+- *TrustGuard 3. Trust & domain lists*: pick the groups that post many links for good reasons (uploaders, developers, translators). Their link and repeat points are multiplied by 0.3.
+- In the same group, look over the allow list (18 file and store hosts by default) and add the hosts your members use. An entry matches that host with or without `www.`; write `*.example.com` to include subdomains. Put your own forum's name in *Protected brand names* (Advanced).
 
-![Trusted groups & exemptions](img/options-07-trust.png)
-
-![Domain lists](img/options-08-lists.png)
+![Trust & domain lists](img/options-03-trust.png)
 
 Then follow [ROLLOUT.md](ROLLOUT.md) for the first weeks.
 
@@ -70,10 +68,10 @@ Then follow [ROLLOUT.md](ROLLOUT.md) for the first weeks.
 On a test board, with debug mode on:
 
 1. Post a reply with an external link from a normal (non-staff) test account. Staff are skipped unless *Log staff posts* is on.
-2. To get a visible event quickly, add the link's domain to the deny list first. A deny-listed link is always raised to the report tier (tier 2 by default).
+2. To get a visible event quickly, add the link's domain to the deny list first. A deny-listed link is always raised to Report.
 3. Open *Logs > TrustGuard review*. Choose *All (including logged)* if the row does not show.
 4. Look in *Logs > Server error log* for lines starting with "TrustGuard", and at the top of the review page for a warning box. There should be neither.
-5. In Enforce mode with a reporter account set, the same deny-listed link files a report: check *Reports* in the moderator area.
+5. In Live mode with a reporter account set, the same deny-listed link files a report: check *Reports* in the moderator area.
 
 [VERIFY.md](../VERIFY.md) section G lists more behaviour to confirm by hand.
 

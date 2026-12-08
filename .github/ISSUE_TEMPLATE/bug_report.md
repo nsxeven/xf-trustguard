@@ -23,7 +23,7 @@ assignees: ''
 - PHP:
 - Database (MySQL / MariaDB and version):
 - Test board or live board:
-- Mode (Off / Shadow / Enforce) and preset (Normal / Heightened):
+- Mode (Off / Shadow / Live), check scope (Links only / All posts and DMs) and threat level (Low / Normal / High):
 
 **Server error log**
 <!-- Paste any lines from Logs > Server error log that start with "TrustGuard". Remove member names and IPs. -->

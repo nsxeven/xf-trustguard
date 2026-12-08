@@ -2,7 +2,7 @@
 
 TrustGuard 0.1.0 was written without access to the XenForo source (it is commercial and no licensed copy was available). The pure scoring code is unit-tested; everything below touches XenForo and must be checked on a licensed **2.2.x** and a **2.3.x** test board before any live use. Each item says what to look for. Items marked *(research)* come from uncertainties flagged in `research/XENFORO_PROTECTIONS.md`; items marked *(review)* were raised in `review/CODE_REVIEW.md` or `review/SECURITY_REVIEW.md`; items marked *(audit)* come from `review/AUDIT_REPORT.md`.
 
-Suggested order: install on a test board with debug mode on, work through sections A to C, then post from a test account in Shadow mode and read the review page, then switch to Enforce on the test board (reports only, the default) and work through section H, then try each opt-in action once. `docs/preview/` shows what the options and review pages are meant to look like.
+Suggested order: install on a test board with debug mode on, work through sections A to C, then post from a test account in Shadow mode and read the review page, then switch to Live on the test board (reports only, the default) and work through section H, then try each opt-in action once. `docs/preview/` shows what the options and review pages are meant to look like.
 
 ## A. Packaging and install
 
@@ -18,7 +18,7 @@ Suggested order: install on a test board with debug mode on, work through sectio
 10. **`Setup`**: `XF\AddOn\AbstractSetup`, the three `StepRunner*Trait`s, and `installStepN()` / `uninstallStepN()` naming.
 11. **Schema API** (`XF\Db\Schema\Create`): `addColumn($name, $type, $length)`, `setDefault()`, `autoIncrement()`, `addPrimaryKey()`, `addKey()`; types `float`, `blob`, `binary`, `varbinary`, `tinyint`, `smallint`. Check the tables with `SHOW CREATE TABLE`.
 12. **`blob` without a default** on `xf_nsx_tg_event.signals` installs cleanly in strict SQL mode.
-13. **Data registry** `get()`, `set()`, `delete()` for `nsxTgSecret` and `nsxTgHeightenedSince`; `get()` returns null for a missing key. Note whether `get()` costs a query per request. *(review L7)*
+13. **Data registry** `get()`, `set()`, `delete()` for `nsxTgSecret` and `nsxTgHeightenedSince` (when the High threat level was switched on); `get()` returns null for a missing key. Note whether `get()` costs a query per request. *(review L7)*
 14. **Uninstall** drops all five `xf_nsx_tg_*` tables (`user_state`, `counter`, `stat`, `erase`, `event`) and the registry keys, and leaves user group changes under `nsxTgQuarantine` in place.
 
 ## B. Where the check runs (most important)
@@ -59,7 +59,7 @@ Suggested order: install on a test board with debug mode on, work through sectio
 39. **`XF:UserRemember` repository** `clearUserRememberRecords($userId)`.
 40. **Ending sessions.** TrustGuard moves `xf_user_profile.password_date` forward with `fastUpdate` and records the time in `contained_at`. Check on both versions that this ends existing sessions. If it does not, replace it with XenForo's own "log out other devices" code path. Until this is confirmed, treat containment as "quarantine group + remember-me cleared" only. The event's `applied` column shows `contain:ok`, `contain:partial` or `contain:failed`. *(review S10)*
 41. **`XF:User\UserGroupChange` service** `addUserGroupChange($userId, $key, $groupIds)` and `removeUserGroupChange($userId, $key)`.
-42. **`XF:Option` repository** `updateOption($optionId, $value)`, used by the cron to switch Heightened back to Normal.
+42. **`XF:Option` repository** `updateOption($optionId, $value)`, used by the cron to set `nsxTgThreatLevel` from `high` back to `normal`.
 
 ## F. ACP page, cron and listener
 
@@ -79,8 +79,8 @@ Suggested order: install on a test board with debug mode on, work through sectio
 53. Shadow mode never changes a post's state, never refuses a conversation and never sends mail.
 54. Staff posts are never moderated by TrustGuard.
 55. Members see only XenForo's normal approval notice or the neutral conversation message.
-56. With the default settings in Enforce mode no post is moderated, no conversation is refused and nobody is logged out; tier 2 items appear in the report queue and nothing else changes for the member.
-57. Switching the preset to Heightened and waiting past "Switch Heightened off after" sets it back to Normal and writes a line to the server error log.
+56. With the default settings in Live mode no post is moderated, no conversation is refused and nobody is logged out; items scoring 70 or more appear in the report queue and nothing else changes for the member.
+57. Setting the threat level to High and waiting past "Switch High back to Normal after" sets it back to Normal and writes a line to the server error log.
 
 ## H. Reports and the flag flow
 
@@ -95,4 +95,12 @@ Suggested order: install on a test board with debug mode on, work through sectio
 66. **`INSERT IGNORE ... rowsAffected()`** returns 1 for a new row and 0 for an existing one through XenForo's adapter (used for the once-per-hour log entry), and `UPDATE ... WHERE last_report_at <= ?` reports 1 or 0 affected rows (used for the report and alert cooldowns).
 67. **Transactions.** `Checker::commit()` runs `beginTransaction()`, the writes, `commit()` after `parent::_save()`; `UserStateStore::applyDelta()` begins its own (nested) transaction with `SELECT ... FOR UPDATE`. Check that XenForo's adapter nests these (only the outer commit is real), and that the state row lock is released at the outer commit. Two link posts sent at the same moment by one member must both be counted. *(audit TG-AUD-01)*
 68. **Keyset paging and capped count** on the review page: Older and Newer links walk the log without gaps or repeats; the counter shows "More than 10,000 events" on a large log. *(audit TG-AUD-09)*
-69. **Opt-in actions.** On a test board, set each "from" option in Flags & actions to a tier one at a time and check: approval queue, link hold (later link posts held for 24 hours), rate limit (a second link post within 10 minutes held), refused conversation (neutral message), logout and quarantine (needs a quarantine group).
+69. **Opt-in actions.** On a test board, set each "from" option in Optional actions to Report or Very high one at a time and check: approval queue, link hold (later link posts held for 24 hours), rate limit (a second link post within 10 minutes held), refused conversation (neutral message), logout and quarantine (needs a quarantine group).
+
+## I. Check scope, the 0-100 score and check strengths
+
+70. **Check strength options.** `nsxTgLinkChecks`, `nsxTgRepeatChecks` and `nsxTgAccountChecks` use `edit_format="callback"` with `NSX\TrustGuard\Option\CheckStrengths::renderOption` and `data_type="array"`. Check that `XF\Option\AbstractOption::getTemplate($template, $option, $htmlParams, $params)` exists on 2.2 and 2.3 and passes `inputName`, `explainHtml`, `hintHtml`, `listedHtml` and `rowClass` to the admin template `nsx_tg_option_checks`; that the submitted `{inputName}[check_id]` array reaches the `checkStrengths` validator; that an empty default (`[]`) shows every check as Medium; and that saving one group's list leaves the other two alone.
+71. **Check scope.** With *Check scope* = Links only, a text-only reply, a link-free edit and a link-free conversation to many people add no TrustGuard query at all (debug-mode query list). With All posts and DMs, a text-only reply is scored and a link-free conversation updates the sender's fan-out counter.
+72. **0-100 score on the pages.** The review page, the report text ("Score N of 100 (Report)") and the staff email show the same score for the same event, and the level names Watch, Report and Very high are used everywhere instead of tier numbers.
+73. **Threat level and lines.** With Low, Normal and High, the first item reported has a score of at least 85, 70 and 55. Saving the Advanced lines out of order is refused.
+

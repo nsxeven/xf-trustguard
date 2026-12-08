@@ -26,7 +26,7 @@ Every signal implements `Core\SignalInterface`:
 
 The group decides the multipliers. Link (`GROUP_CONTENT`) and behaviour points are reduced for trusted groups, by forum multipliers, and (behaviour only) on replies in the member's own thread. Account points are never reduced. Link points can be cancelled by allow-list credit.
 
-`new Hit($points, $reason)` takes the points and a short reason for staff. The reason is shown on the review page only, never to the member. Keep it to numbers and plain words, no URLs: the log must not hold message content. Two optional arguments exist: `$forcesReview` (true raises the item to the report tier) and `$crossAccountPoints` (the part of the points that comes only from other accounts, which the scorer caps).
+`new Hit($points, $reason)` takes the points and a short reason for staff. The reason is shown on the review page only, never to the member. Keep it to numbers and plain words, no URLs: the log must not hold message content. Two optional arguments exist: `$forcesReview` (true raises the item to Report) and `$crossAccountPoints` (the part of the points that comes only from other accounts, which the scorer caps).
 
 `Context` holds what a signal may read: account facts (`registerDate`, `messageCount`, `previousActivity`, `isNewNetwork`, ...), the item (`contentType`, `isEdit`, `isOwnThread`, `nodeId`, `links`, `extract`), history counts (`urlRepeats`, `spreadThreads`, `knownDomains`, ...) and the settings (`$context->settings`). Helpers: `unlistedLinks()`, `hasRiskyReach()`, `accountAgeDays()`. Signals only read from it.
 
@@ -131,7 +131,7 @@ php tests/run.php
 
 `build_data.py` writes the options and phrases into `_data/` (the explanation gets "Default: ..." added for you). A test checks that `options.xml` matches `Settings::DEFAULTS`, so it fails if you skip this step. In XenForo the option ID is `nsxTg` plus the key with its first letter in capitals, here `nsxTgWatchedForumReplyPoints`. On an installed board, upgrade or re-import the add-on's data to see the new options.
 
-Naming matters for the Heightened preset: keys ending in `Points` or `Cap` are multiplied by the Heightened factor automatically. A count that Heightened should lower by one goes in `Settings::COUNT_KEYS`.
+The check also appears in the Link, Repeat or Account checks list (by its `group()`), with Off, Low, Medium and High, without any extra work: `Registry::checks()` builds those lists. Its points options belong under Advanced.
 
 ## Test it
 
@@ -157,7 +157,7 @@ Keep work done while a member posts small: indexed lookups only, no network call
 
 ## Removing a check
 
-Delete its line from `Registry::all()`. You can also delete the class and its settings, then run `python tools/build_data.py`. To switch a check off without touching code, set its points to 0 in the options.
+Delete its line from `Registry::all()`. You can also delete the class and its settings, then run `python tools/build_data.py`. To switch a check off without touching code, set it to Off in its checks list.
 
 ## Before you open a pull request
 

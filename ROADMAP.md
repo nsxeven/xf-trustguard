@@ -15,7 +15,7 @@ These need a hook at login time and a short-lived "session risk" that is added t
 | ATO_PW_RESET | Password reset completed recently | Extend the lost-password confirmation service; or the change log if XenForo records resets |
 | ATO_TFA_CHANGE | Two-step login turned off, or first turned on from a new network | Entity hooks on `XF:UserTfa` |
 | ATO_SESSION_SHIFT | Same session suddenly from a new range or country (stolen cookie) | Store the range hash in the XenForo session at login and compare on submit |
-| ATO_DISPOSABLE_EMAIL | Account email on a throwaway domain (+ stronger if just changed to one) | Shipped list in a new option; feeds tier 4 handling (no reset email, staff verification) |
+| ATO_DISPOSABLE_EMAIL | Account email on a throwaway domain (+ stronger if just changed to one) | Shipped list in a new option; feeds Very high handling (no reset email, staff verification) |
 | CTX_TFA | Two-step login enabled and unchanged for 30 days lowers session risk | `xf_user_tfa` |
 
 ## Behaviour signals
@@ -56,7 +56,7 @@ These need a hook at login time and a short-lived "session risk" that is added t
 - Append to an open report: today a member with an open report on other content gets no new report until it is closed; adding a comment to that report (XenForo's report commenter service) would show moderators the new item too.
 - Exact hourly report budget: the budget is checked and counted in two statements, so two requests at the same moment can file one report over the limit.
 - Sliding report budget instead of clock hours.
-- Audit table for option changes, preset switches, automatic tier 3/4 actions and staff clears.
+- Audit table for option changes, threat level switches, automatic Very high actions and staff clears.
 - Moderator-facing review page with its own permission (`tgReview`), so moderators without ACP access can work the log.
 - Profile posts, signatures, resource fields and media comments through the same checker.
 - Optional Discord or Slack webhook for staff alerts (queued job, HTTPS only, no private addresses).
