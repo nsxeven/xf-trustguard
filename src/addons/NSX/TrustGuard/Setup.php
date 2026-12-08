@@ -74,7 +74,7 @@ class Setup extends AbstractSetup
                 $table->addColumn('last_link_at', 'int')->setDefault(0);
                 $table->addColumn('last_report_at', 'int')->setDefault(0);
                 $table->addColumn('fingerprints', 'varbinary', 240)->setDefault('');
-                $table->addColumn('countries', 'varbinary', 40)->setDefault('');
+                $table->addColumn('countries', 'varbinary', 80)->setDefault('');
                 $table->addColumn('link_items', 'smallint')->setDefault(0);
                 $table->addColumn('last_seen', 'int')->setDefault(0);
                 $table->addPrimaryKey('user_id');
@@ -85,7 +85,7 @@ class Setup extends AbstractSetup
                 $table->addColumn('counter_hash', 'binary', 8);
                 $table->addColumn('kind', 'tinyint');
                 $table->addColumn('hits', 'smallint')->setDefault(0);
-                $table->addColumn('members', 'varbinary', 64)->setDefault('');
+                $table->addColumn('members', 'varbinary', 128)->setDefault('');
                 $table->addColumn('first_seen', 'int');
                 $table->addColumn('last_seen', 'int');
                 $table->addPrimaryKey(['user_id', 'counter_hash']);

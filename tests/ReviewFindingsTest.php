@@ -279,9 +279,9 @@ class ReviewFindingsTest extends TestCase
 
     public function testS07DeletedUserIsRemovedFromSharedCounters()
     {
-        $row = CounterWindow::record(null, 100, 3600, ['aaaa', 'bbbb', 'cccc']);
-        $this->assertSame('aaaacccc', CounterWindow::removeMember($row['members'], 'bbbb'));
-        $this->assertSame($row['members'], CounterWindow::removeMember($row['members'], 'zzzz'));
+        $row = CounterWindow::record(null, 100, 3600, ['aaaaaaaa', 'bbbbbbbb', 'cccccccc']);
+        $this->assertSame('aaaaaaaacccccccc', CounterWindow::removeMember($row['members'], 'bbbbbbbb'));
+        $this->assertSame($row['members'], CounterWindow::removeMember($row['members'], 'zzzzzzzz'));
     }
 
     public function testS08AllowListedFileHostRepeatsStillCount()

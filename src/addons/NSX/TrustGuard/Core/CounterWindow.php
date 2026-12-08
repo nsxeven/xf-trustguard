@@ -3,7 +3,7 @@
  * Small windowed counter used for every TrustGuard history row.
  *
  * A row holds a hit count, the time the current window started, the time of
- * the last hit, and up to 16 four-byte member hashes (thread IDs, user IDs or
+ * the last hit, and up to 16 eight-byte member hashes (thread IDs, user IDs or
  * recipients, all hashed).
  *
  * Fixed windows (repeat counts) start over once first_seen is older than the
@@ -19,7 +19,7 @@ namespace NSX\TrustGuard\Core;
 class CounterWindow
 {
     const MAX_MEMBERS = 16;
-    const MEMBER_BYTES = 4;
+    const MEMBER_BYTES = 8;
 
     /**
      * Whether a stored row is still inside its window.
@@ -37,7 +37,7 @@ class CounterWindow
      * Add one event to a row (or start a new row) and return the updated row.
      *
      * @param array|null $row     Existing row with hits, members, first_seen, last_seen.
-     * @param string[]   $members 4-byte member hashes to add (thread, user or recipient).
+     * @param string[]   $members 8-byte member hashes to add (thread, user or recipient).
      */
     public static function record($row, $now, $windowSeconds, array $members = [], $sliding = false)
     {
@@ -66,7 +66,7 @@ class CounterWindow
     }
 
     /**
-     * Remove one member hash, keeping the 4-byte alignment.
+     * Remove one member hash, keeping the 8-byte alignment.
      */
     public static function removeMember($members, $member)
     {

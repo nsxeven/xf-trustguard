@@ -62,9 +62,9 @@ class HistoryPlanner
     {
         $s = $this->settings;
         $userId = $context->userId;
-        $userMember = $this->hasher->shortHash('user', $userId);
+        $userMember = $this->hasher->memberHash('user', $userId);
         $container = $draft->containerId
-            ? $this->hasher->shortHash('container', $draft->contentType . ':' . $draft->containerId)
+            ? $this->hasher->memberHash('container', $draft->contentType . ':' . $draft->containerId)
             : random_bytes(4);
         $urlWindow = $s->int('repeatUrlWindowHours') * 3600;
         $spreadWindow = $s->int('domainSpreadWindowHours') * 3600;
@@ -91,7 +91,7 @@ class HistoryPlanner
         if ($draft->contentType === Draft::TYPE_CONVERSATION && $draft->recipientIds) {
             $members = [];
             foreach ($draft->recipientIds as $recipientId) {
-                $members[] = $this->hasher->shortHash('user', $recipientId);
+                $members[] = $this->hasher->memberHash('user', $recipientId);
             }
             $this->add($userId, self::KIND_DM, 'dm', 'recipients', $s->int('dmFanoutWindowHours') * 3600, $members);
         }

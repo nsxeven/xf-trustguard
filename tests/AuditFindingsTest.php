@@ -9,6 +9,7 @@ namespace NSX\TrustGuard\Tests;
 
 use NSX\TrustGuard\Admin\Dashboard;
 use NSX\TrustGuard\Core\ActionLadder;
+use NSX\TrustGuard\Core\CounterWindow;
 use NSX\TrustGuard\Core\DomainLists;
 use NSX\TrustGuard\Core\Draft;
 use NSX\TrustGuard\Core\Engine;
@@ -17,6 +18,7 @@ use NSX\TrustGuard\Core\OptionRules;
 use NSX\TrustGuard\Core\Settings;
 use NSX\TrustGuard\Core\SignalInterface;
 use NSX\TrustGuard\Core\StateMerge;
+use NSX\TrustGuard\Core\StateRing;
 use NSX\TrustGuard\Data\EventLog;
 use NSX\TrustGuard\Signal\Registry;
 use NSX\TrustGuard\Tests\Support\FixedSignal;
@@ -150,6 +152,29 @@ class AuditFindingsTest extends TestCase
 
         $real = $forum->reply($userId, 'real one https://mega.nz/folder/abc');
         $this->assertArrayNotHasKey('lookalike_domain', $real->result->hits, 'correct spelling on an allow-listed host is fine');
+    }
+
+    // TG-AUD-07: member IDs inside shared rows are 8 bytes
+
+    public function testAud07MemberIdsAreEightBytes()
+    {
+        $hasher = new Hasher(str_repeat('k', 32));
+        $this->assertSame(8, strlen($hasher->memberHash('user', 42)));
+        $this->assertSame(CounterWindow::MEMBER_BYTES, strlen($hasher->memberHash('user', 42)));
+
+        $row = null;
+        foreach ([1, 2, 3] as $userId) {
+            $row = CounterWindow::record($row, 1000, 3600, [$hasher->memberHash('user', $userId)]);
+        }
+        $this->assertSame(3, CounterWindow::memberCount($row['members']));
+        $this->assertTrue(CounterWindow::hasMember($row['members'], $hasher->memberHash('user', 2)));
+        $this->assertFalse(CounterWindow::hasMember($row['members'], $hasher->memberHash('user', 4)));
+
+        $ring = '';
+        foreach (['DE', 'FR', 'DE'] as $code) {
+            $ring = StateRing::addMember($ring, $hasher->memberHash('country', $code));
+        }
+        $this->assertSame(16, strlen($ring));
     }
 
     // TG-AUD-09: keyset paging and a retention cap

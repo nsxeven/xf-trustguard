@@ -3,7 +3,7 @@
  * Compact rings stored in the user state row.
  *
  * fingerprints: up to 20 entries of [4-byte timestamp][8-byte SimHash].
- * countries:    up to 10 entries of a 4-byte hashed country code.
+ * countries:    up to 10 entries of an 8-byte hashed country code.
  *
  * Pure logic, used by Core\HistoryPlanner and Core\Engine.
  */
@@ -48,6 +48,6 @@ class StateRing
         if (self::hasMember($ring, $member)) {
             return (string) $ring;
         }
-        return substr((string) $ring . $member, -self::COUNTRIES * 4);
+        return substr((string) $ring . $member, -self::COUNTRIES * CounterWindow::MEMBER_BYTES);
     }
 }

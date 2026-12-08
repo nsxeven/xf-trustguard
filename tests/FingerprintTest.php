@@ -56,13 +56,13 @@ class FingerprintTest extends TestCase
 
     public function testCounterWindowCountsHitsAndMembers()
     {
-        $row = CounterWindow::record(null, 1000, 3600, ['aaaa']);
-        $row = CounterWindow::record($row, 1100, 3600, ['bbbb']);
-        $row = CounterWindow::record($row, 1200, 3600, ['aaaa']);
+        $row = CounterWindow::record(null, 1000, 3600, ['aaaaaaaa']);
+        $row = CounterWindow::record($row, 1100, 3600, ['bbbbbbbb']);
+        $row = CounterWindow::record($row, 1200, 3600, ['aaaaaaaa']);
         $this->assertSame(3, $row['hits']);
         $this->assertSame(2, CounterWindow::memberCount($row['members']));
 
-        $expired = CounterWindow::record($row, 1000 + 7200, 3600, ['cccc']);
+        $expired = CounterWindow::record($row, 1000 + 7200, 3600, ['cccccccc']);
         $this->assertSame(1, $expired['hits']);
         $this->assertSame(1, CounterWindow::memberCount($expired['members']));
     }
@@ -71,7 +71,7 @@ class FingerprintTest extends TestCase
     {
         $row = null;
         for ($i = 0; $i < 40; $i++) {
-            $row = CounterWindow::record($row, 1000, 3600, [pack('N', $i)]);
+            $row = CounterWindow::record($row, 1000, 3600, [str_pad(pack('N', $i), 8, '-')]);
         }
         $this->assertSame(16, CounterWindow::memberCount($row['members']));
     }

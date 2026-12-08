@@ -196,7 +196,7 @@ class Engine
         if (!preg_match('/^[A-Z]{2}$/', $code) || $code === 'XX' || $code === 'T1') {
             return '';
         }
-        $member = $this->hasher->shortHash('country', $code);
+        $member = $this->hasher->memberHash('country', $code);
         if ($state['countries'] !== '') {
             $context->isNewCountry = !StateRing::hasMember($state['countries'], $member);
         }

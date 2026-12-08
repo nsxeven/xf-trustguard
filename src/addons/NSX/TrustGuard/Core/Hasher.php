@@ -37,11 +37,12 @@ class Hasher
     }
 
     /**
-     * 4-byte variant, used for the small member lists inside counter rows.
+     * Member ID inside counter rows and the country ring (same 8 bytes as
+     * hash(); a separate name so the call sites say what the value is for).
      */
-    public function shortHash($kind, $value)
+    public function memberHash($kind, $value)
     {
-        return substr($this->hash($kind, $value), 0, 4);
+        return $this->hash($kind, $value);
     }
 
     private function secret()

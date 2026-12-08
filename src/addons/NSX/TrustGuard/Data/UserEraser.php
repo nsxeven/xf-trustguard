@@ -26,7 +26,7 @@ class UserEraser
             (new UserStateStore())->deleteUser($userId);
             $counters = new CounterStore();
             $counters->deleteUser($userId);
-            $counters->removeGlobalMember((new Hasher(Secret::get()))->shortHash('user', $userId));
+            $counters->removeGlobalMember((new Hasher(Secret::get()))->memberHash('user', $userId));
             (new EventLog())->deleteUser($userId);
             return true;
         } catch (\Throwable $e) {
