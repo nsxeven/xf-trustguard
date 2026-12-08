@@ -2,3 +2,5 @@ dist/
 node_modules/
 __pycache__/
 *.pyc
+# One-off edit and helper scripts from development sessions
+tools/dev/
