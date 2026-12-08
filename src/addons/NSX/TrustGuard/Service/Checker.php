@@ -29,6 +29,7 @@ use NSX\TrustGuard\Data\Secret;
 use NSX\TrustGuard\Data\SettingsLoader;
 use NSX\TrustGuard\Data\Stats;
 use NSX\TrustGuard\Data\UserStateStore;
+use NSX\TrustGuard\Data\WriteTransaction;
 use XF\Entity\User;
 
 class Checker
@@ -66,22 +67,21 @@ class Checker
             return;
         }
         $userId = (int) $this->author->user_id;
-        $db = \XF::db();
 
         try {
-            // One short transaction, so the writes of a check commit (and
-            // wait for the log flush) once instead of three or four times.
-            $db->beginTransaction();
-            (new CounterStore())->save($verdict->pending['counters']);
-            (new UserStateStore())->applyDelta($userId, $verdict->pending['delta']);
-            (new Stats())->bump('tier' . $verdict->tier, \XF::$time);
-            $eventId = 0;
-            if ($verdict->isWorthLogging($this->settings->float('logMinScore'))) {
-                $eventId = (new EventLog())->insert($verdict, $userId, $contentType, $contentId, $this->settings->threatLevel());
-            }
-            $db->commit();
+            // Checker owns the one transaction of a check: the writes commit
+            // (and wait for the log flush) once, and a failure in any of them
+            // rolls back all of them. The stores never commit on their own.
+            $eventId = WriteTransaction::run(\XF::db(), function () use ($verdict, $userId, $contentType, $contentId) {
+                (new CounterStore())->save($verdict->pending['counters']);
+                (new UserStateStore())->applyDelta($userId, $verdict->pending['delta']);
+                (new Stats())->bump('tier' . $verdict->tier, \XF::$time);
+                if (!$verdict->isWorthLogging($this->settings->float('logMinScore'))) {
+                    return 0;
+                }
+                return (new EventLog())->insert($verdict, $userId, $contentType, $contentId, $this->settings->threatLevel());
+            });
         } catch (\Throwable $e) {
-            $db->rollback();
             Health::checkFailed($e, 'commit');
             return;
         }
