@@ -245,7 +245,7 @@ class Engine
             'country' => (string) $country,
             'link_item' => (bool) $context->links,
             'hold_until' => $verdict->wants(ActionLadder::HOLD_LINKS) ? $now + $s->int('holdLinksHours') * 3600 : 0,
-            'rate_limit_until' => 0,
+            'rate_limit_until' => $verdict->wants(ActionLadder::RATE_LIMIT) ? $now + $s->int('rateLimitHours') * 3600 : 0,
         ];
     }
 
@@ -256,15 +256,21 @@ class Engine
 
         $userScore = UserScore::add($oldState['score'], $oldState['score_date'], $now, $result->itemScore, $s);
         $decision = UserScore::decisionScore($result->itemScore, $userScore);
-        $holdActive = $context->links && $oldState['hold_links_until'] > $now;
-        $forceReview = $result->forcesReview || $result->denied || $holdActive;
+        $forced = ($result->forcesReview || $result->denied) ? $ladder->forcedTier() : 0;
 
         $verdict = new Verdict();
-        $verdict->tier = $ladder->tierFor($decision, $forceReview);
+        $verdict->tier = $ladder->tierFor($decision, $forced);
         $verdict->actions = $ladder->actionsFor($verdict->tier);
+        $verdict->highConfidence = $ladder->isHighConfidence($verdict->tier);
+        if ($context->links) {
+            $verdict->linkHeld = $s->int('holdLinksFromTier') > 0 && $oldState['hold_links_until'] > $now;
+            $verdict->rateLimited = $s->int('rateLimitFromTier') > 0 && $oldState['rate_limit_until'] > $now
+                && $now - $oldState['last_link_at'] < $s->int('rateLimitMinutes') * 60;
+        }
         if ($draft->isConversation() && $draft->toStaffOnly && !$context->links) {
-            // A member writing to staff without links is never refused.
+            // A member writing to staff without links is never refused or reported.
             $verdict->actions = [];
+            $verdict->linkHeld = $verdict->rateLimited = false;
         }
         $verdict->enforced = $ladder->isEnforcing() && !$account->isExempt;
         $verdict->itemScore = $result->itemScore;

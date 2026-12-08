@@ -29,6 +29,7 @@ use NSX\TrustGuard\Data\CounterStore;
 use NSX\TrustGuard\Data\EventLog;
 use NSX\TrustGuard\Data\Secret;
 use NSX\TrustGuard\Data\SettingsLoader;
+use NSX\TrustGuard\Data\Stats;
 use NSX\TrustGuard\Data\UserStateStore;
 use XF\Entity\User;
 
@@ -135,6 +136,7 @@ class Checker
         try {
             (new CounterStore())->save($verdict->pending['counters']);
             (new UserStateStore())->applyDelta($userId, $verdict->pending['delta']);
+            (new Stats())->bump('tier' . $verdict->tier, \XF::$time);
             if (!$verdict->isWorthLogging($this->settings->float('logMinScore'))) {
                 return;
             }
@@ -145,8 +147,8 @@ class Checker
             return;
         }
 
-        if ($verdict->enforced) {
-            (new ActionRunner($this->settings))->run($verdict, $this->author, $eventId);
+        if ($verdict->enforced && $verdict->actions) {
+            (new ActionRunner($this->settings))->run($verdict, $this->author, $eventId, $contentType, $contentId);
         }
     }
 

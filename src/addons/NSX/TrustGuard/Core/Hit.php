@@ -16,7 +16,7 @@ class Hit
     /** @var string */
     public $reason;
 
-    /** @var bool Forces at least tier 1 whatever the score (oversized posts). */
+    /** @var bool Raises the item to the report tier whatever the score (links past the scan limit). */
     public $forcesReview;
 
     /**

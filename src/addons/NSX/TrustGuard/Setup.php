@@ -2,7 +2,7 @@
 /**
  * Install, upgrade and uninstall steps.
  *
- * Install creates three small tables and the per-install HMAC secret.
+ * Install creates four small tables and the per-install HMAC secret.
  * Uninstall drops the tables, the secret and TrustGuard's registry keys.
  * Quarantine group memberships added by TrustGuard are left in place on
  * uninstall so staff can review them (they are listed under the
@@ -90,6 +90,12 @@ class Setup extends AbstractSetup
                 $table->addColumn('last_seen', 'int');
                 $table->addPrimaryKey(['user_id', 'counter_hash']);
                 $table->addKey(['kind', 'last_seen']);
+            },
+            'xf_nsx_tg_stat' => function (Create $table) {
+                $table->addColumn('stat_hour', 'int');
+                $table->addColumn('bucket', 'varbinary', 16);
+                $table->addColumn('hits', 'int')->setDefault(0);
+                $table->addPrimaryKey(['stat_hour', 'bucket']);
             },
             'xf_nsx_tg_event' => function (Create $table) {
                 $table->addColumn('event_id', 'int')->autoIncrement();

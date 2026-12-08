@@ -90,10 +90,28 @@ class OptionRules
     /**
      * Containment needs a quarantine group.
      */
-    public static function containment($enabled, $groupId)
+    public static function containment($fromTier, $groupId)
     {
-        return ($enabled && (int) $groupId <= 0)
-            ? 'Choose a quarantine user group before turning on containment.'
+        return ((int) $fromTier > 0 && (int) $groupId <= 0)
+            ? 'Choose a quarantine user group (under Advanced) before turning on logout and quarantine.'
             : null;
+    }
+
+    /**
+     * Reports need a reporter account.
+     */
+    public static function reporter($fromTier, $username)
+    {
+        return ((int) $fromTier > 0 && trim((string) $username) === '')
+            ? 'Enter the reporter account before turning on reports, or set reports to Off.'
+            : null;
+    }
+
+    /**
+     * A "from tier" value: 0 (off) to 4.
+     */
+    public static function fromTier($value)
+    {
+        return ((int) $value < 0 || (int) $value > 4) ? 'Choose Off or a tier from 1 to 4.' : null;
     }
 }

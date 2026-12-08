@@ -5,8 +5,10 @@
  *
  * Created by Service\Checker::check(). The service reads shouldModerate()
  * (posts, threads, edits) or shouldBlock() (conversations, which have no
- * moderation queue), saves, then passes the verdict to Checker::commit()
- * which writes the pending history, log row and actions.
+ * approval queue), saves, then passes the verdict to Checker::commit()
+ * which writes the pending history, log row, report and other actions.
+ * With the default settings both return false: TrustGuard only logs and
+ * reports.
  */
 
 namespace NSX\TrustGuard\Core;
@@ -20,6 +22,15 @@ class Verdict
 
     /** @var bool False in shadow mode or for exempt staff: nothing is applied. */
     public $enforced = false;
+
+    /** @var bool The report is marked high confidence (tier at or above the option). */
+    public $highConfidence = false;
+
+    /** @var bool A link post while this member's link hold is running. */
+    public $linkHeld = false;
+
+    /** @var bool A link post too soon after the last one while rate limited. */
+    public $rateLimited = false;
 
     public $itemScore = 0.0;
     public $userScore = 0.0;
@@ -50,17 +61,22 @@ class Verdict
             || ($this->result->hasPositiveHit() && $this->itemScore >= $minScore);
     }
 
+    /**
+     * Posts: send to the approval queue (opt-in actions only).
+     */
     public function shouldModerate()
     {
-        return $this->enforced && in_array(ActionLadder::MODERATE, $this->actions, true);
+        return $this->enforced
+            && (in_array(ActionLadder::MODERATE, $this->actions, true) || $this->linkHeld || $this->rateLimited);
     }
 
     /**
-     * Conversations cannot be queued, so a moderate decision blocks them.
+     * Conversations: refuse with a neutral message (opt-in actions only).
      */
     public function shouldBlock()
     {
-        return $this->shouldModerate();
+        return $this->enforced
+            && (in_array(ActionLadder::REFUSE_DM, $this->actions, true) || $this->linkHeld || $this->rateLimited);
     }
 
     public function wants($action)

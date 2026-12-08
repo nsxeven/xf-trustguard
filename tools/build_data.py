@@ -105,7 +105,7 @@ def default_text(label, fmt, default):
     """Human form of a default, for the explain text and the preview."""
     kind = fmt["kind"]
     if kind == "radio":
-        return dict(fmt["choices"]).get(default, default)
+        return dict(fmt["choices"]).get(str(default), default)
     if kind == "onoff":
         return "On" if str(default) == "1" else "Off"
     if kind in ("groups", "group"):

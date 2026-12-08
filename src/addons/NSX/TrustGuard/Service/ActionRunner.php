@@ -2,16 +2,18 @@
 /**
  * Applies the side effects of an enforced verdict after the content is saved.
  *
- *   contain  clear "remember me" logins, move the password date forward to
- *            end other sessions (see VERIFY.md), and add the quarantine group
- *   alert    email the configured staff address, at most once per user per
+ *   contain  (opt-in) clear "remember me" logins, move the password date
+ *            forward to end other sessions (see VERIFY.md), add the
+ *            quarantine group
+ *   report   file one report into XenForo's report queue (Service\ReportFiler)
+ *   alert    (opt-in) email the staff address, at most once per member per
  *            cooldown period
  *
- * Containment runs first and each action has its own error handling, so a
- * mail failure can never skip containment. What actually happened is
- * written to the event's "applied" column. Moderation of the item itself is
- * done by the service extension before the save, and the link hold is
- * stored with the user state. Called from Service\Checker::commit(), only in
+ * Containment runs first and each step has its own error handling, so a
+ * failed report or mail can never skip containment. What actually happened
+ * is written to the event's "applied" column. Approval queue, link hold,
+ * rate limit and conversation refusal are applied by the service extensions
+ * and the user state. Called from Service\Checker::commit(), only in
  * enforce mode.
  */
 
@@ -36,14 +38,20 @@ class ActionRunner
     }
 
     /**
-     * @return string[] Applied steps, e.g. ['contain:ok', 'alert:sent'].
+     * @return string[] Applied steps, e.g. ['contain:ok', 'report:filed'].
      */
-    public function run(Verdict $verdict, User $user, $eventId)
+    public function run(Verdict $verdict, User $user, $eventId, $contentType, $contentId)
     {
         $applied = [];
         if ($verdict->wants(ActionLadder::CONTAIN)) {
             $applied[] = $this->attempt('contain', function () use ($user) {
                 return $this->contain($user);
+            });
+        }
+        if ($verdict->wants(ActionLadder::REPORT)) {
+            $otherDone = $this->otherDone($verdict);
+            $applied[] = $this->attempt('report', function () use ($verdict, $user, $contentType, $contentId, $otherDone) {
+                return (new ReportFiler($this->settings))->file($verdict, $user, $contentType, $contentId, $otherDone);
             });
         }
         if ($verdict->wants(ActionLadder::ALERT)) {
@@ -52,7 +60,7 @@ class ActionRunner
             });
         }
 
-        if ($applied) {
+        if ($applied && $eventId) {
             try {
                 (new EventLog())->setApplied($eventId, $applied);
             } catch (\Throwable $e) {
@@ -70,6 +78,25 @@ class ActionRunner
             \XF::logException($e, false, "TrustGuard action '$name' failed: ");
             return $name . ':failed';
         }
+    }
+
+    /**
+     * Opt-in actions applied to this item, in plain words, for the report text.
+     *
+     * @return string[]
+     */
+    private function otherDone(Verdict $verdict)
+    {
+        $done = [];
+        foreach (ActionLadder::INTRUSIVE as $action) {
+            if ($verdict->wants($action)) {
+                $done[] = ActionLadder::NAMES[$action];
+            }
+        }
+        if (($verdict->linkHeld || $verdict->rateLimited) && !$verdict->wants(ActionLadder::MODERATE)) {
+            $done[] = $verdict->linkHeld ? 'held under an earlier link hold' : 'held by the rate limit';
+        }
+        return $done;
     }
 
     /**
@@ -106,8 +133,7 @@ class ActionRunner
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return 'skipped';
         }
-        $lastAlert = (int) $verdict->pending['previous']['last_alert_date'];
-        if (\XF::$time - $lastAlert < $this->settings->int('alertCooldownHours') * 3600) {
+        if (!(new UserStateStore())->claimAlert($user->user_id, \XF::$time, $this->settings->int('alertCooldownHours') * 3600)) {
             return 'cooldown';
         }
 
@@ -122,8 +148,6 @@ class ActionRunner
                 'reviewUrl' => \XF::app()->router('admin')->buildLink('canonical:trustguard'),
             ])
             ->queue();
-
-        (new UserStateStore())->touchAlert($user->user_id, \XF::$time);
         return 'sent';
     }
 }

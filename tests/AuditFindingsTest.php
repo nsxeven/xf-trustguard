@@ -102,6 +102,7 @@ class AuditFindingsTest extends TestCase
             $verdict = $forum->reply($forum->veteranWithLinks(20 + $i), "Updated build for the new version, enjoy: $url");
             $this->assertArrayHasKey('risky_file', $verdict->result->hits, $url);
             $this->assertLessThan(2, $verdict->tier, "single archive from an aged account: $url");
+            $this->assertNotContains(ActionLadder::REPORT, $verdict->actions, $url);
         }
     }
 

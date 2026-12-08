@@ -102,11 +102,12 @@ class ScorerTest extends TestCase
     public function testContainmentNeedsToBeSwitchedOn()
     {
         $off = new ActionLadder(new Settings());
-        $this->assertSame(['moderate', 'hold_links', 'alert'], $off->actionsFor(4));
-        $noGroup = new ActionLadder(new Settings(['containmentEnabled' => 1]));
-        $this->assertSame(['moderate', 'hold_links', 'alert'], $noGroup->actionsFor(4));
-        $on = new ActionLadder(new Settings(['containmentEnabled' => 1, 'quarantineGroupId' => 9]));
-        $this->assertSame(['moderate', 'hold_links', 'alert', 'contain'], $on->actionsFor(4));
+        $this->assertSame(['report'], $off->actionsFor(4));
+        $noGroup = new ActionLadder(new Settings(['containFromTier' => 4]));
+        $this->assertSame(['report'], $noGroup->actionsFor(4));
+        $on = new ActionLadder(new Settings(['containFromTier' => 4, 'quarantineGroupId' => 9]));
+        $this->assertSame(['contain', 'report'], $on->actionsFor(4));
+        $this->assertSame(['report'], $on->actionsFor(3));
         $this->assertSame([], $on->actionsFor(0));
     }
 

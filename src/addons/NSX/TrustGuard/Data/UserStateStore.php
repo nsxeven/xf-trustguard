@@ -1,9 +1,12 @@
 <?php
 /**
  * Storage for per-user state (xf_nsx_tg_user_state): decaying score, link
- * hold, alert and report cooldowns, staff dampener and the small
+ * hold, rate limit, alert and report cooldowns, staff dampener and the small
  * fingerprint/country rings. One primary-key read per check; after save, one
- * short transaction that locks the row and merges the item's changes.
+ * short locked merge of the item's changes (applyDelta).
+ *
+ * Cooldowns are claimed with a single conditional UPDATE, so two requests
+ * at the same moment cannot both send an alert or file a report.
  */
 
 namespace NSX\TrustGuard\Data;
@@ -61,20 +64,46 @@ class UserStateStore
     }
 
     /**
-     * Staff cleared this user: reset the score and hold, damp future scores.
+     * Staff cleared this user: reset the score, hold and rate limit, and
+     * damp future scores.
      */
     public function release($userId, $dampenUntil)
     {
         \XF::db()->update(self::TABLE, [
             'score' => 0,
             'hold_links_until' => 0,
+            'rate_limit_until' => 0,
             'dampen_until' => (int) $dampenUntil,
         ], 'user_id = ?', (int) $userId);
     }
 
-    public function touchAlert($userId, $time)
+    /**
+     * True if this request may send a staff alert: no alert in the last
+     * $cooldownSeconds. Records the alert time in the same statement.
+     */
+    public function claimAlert($userId, $now, $cooldownSeconds)
     {
-        $this->raise($userId, 'last_alert_date', $time);
+        return $this->claim($userId, 'last_alert_date', $now, $cooldownSeconds);
+    }
+
+    /**
+     * True if this request may file a report: none filed in the last
+     * $cooldownSeconds. Records the report time in the same statement.
+     */
+    public function claimReport($userId, $now, $cooldownSeconds)
+    {
+        return $this->claim($userId, 'last_report_at', $now, $cooldownSeconds);
+    }
+
+    /**
+     * Give back a report claim when filing failed, so the next item can try.
+     */
+    public function unclaimReport($userId, $claimedAt)
+    {
+        \XF::db()->query(
+            'UPDATE ' . self::TABLE . ' SET last_report_at = 0 WHERE user_id = ? AND last_report_at = ?',
+            [(int) $userId, (int) $claimedAt]
+        );
     }
 
     /**
@@ -83,7 +112,10 @@ class UserStateStore
      */
     public function markContained($userId, $time)
     {
-        $this->raise($userId, 'contained_at', $time);
+        \XF::db()->query(
+            'UPDATE ' . self::TABLE . ' SET contained_at = GREATEST(contained_at, ?) WHERE user_id = ?',
+            [(int) $time, (int) $userId]
+        );
     }
 
     /**
@@ -97,27 +129,17 @@ class UserStateStore
         );
     }
 
-    /**
-     * Remember when TrustGuard last filed or extended a report for this user.
-     */
-    public function markReported($userId, $time)
-    {
-        $this->raise($userId, 'last_report_at', $time);
-    }
-
-    /**
-     * Move a time column forward only, in one statement.
-     */
-    private function raise($userId, $column, $time)
-    {
-        \XF::db()->query(
-            'UPDATE ' . self::TABLE . " SET $column = GREATEST($column, ?) WHERE user_id = ?",
-            [(int) $time, (int) $userId]
-        );
-    }
-
     public function deleteUser($userId)
     {
         \XF::db()->delete(self::TABLE, 'user_id = ?', (int) $userId);
+    }
+
+    private function claim($userId, $column, $now, $cooldownSeconds)
+    {
+        $statement = \XF::db()->query(
+            'UPDATE ' . self::TABLE . " SET $column = ? WHERE user_id = ? AND $column <= ?",
+            [(int) $now, (int) $userId, (int) $now - (int) $cooldownSeconds]
+        );
+        return $statement->rowsAffected() > 0;
     }
 }

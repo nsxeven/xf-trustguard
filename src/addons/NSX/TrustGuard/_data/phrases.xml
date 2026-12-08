@@ -5,6 +5,11 @@
   <phrase title="cron_entry.nsxTgPrune" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard: prune old data and end Heightened mode]]></phrase>
   <phrase title="nsx_tg_alert_body" version_id="10070" version_string="0.1.0"><![CDATA[Member {name} (user ID {id}) reached tier {tier} with a score of {score} (event {event}). Their link posts are being held for review. Details are on the TrustGuard review page:]]></phrase>
   <phrase title="nsx_tg_alert_subject" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard: {name} reached tier {tier}]]></phrase>
+  <phrase title="nsx_tg_alertfromtier_0" version_id="10070" version_string="0.1.0"><![CDATA[Off]]></phrase>
+  <phrase title="nsx_tg_alertfromtier_1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1]]></phrase>
+  <phrase title="nsx_tg_alertfromtier_2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2]]></phrase>
+  <phrase title="nsx_tg_alertfromtier_3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3]]></phrase>
+  <phrase title="nsx_tg_alertfromtier_4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4]]></phrase>
   <phrase title="nsx_tg_clear_user" version_id="10070" version_string="0.1.0"><![CDATA[Clear user]]></phrase>
   <phrase title="nsx_tg_cleared" version_id="10070" version_string="0.1.0"><![CDATA[Cleared]]></phrase>
   <phrase title="nsx_tg_column_action" version_id="10070" version_string="0.1.0"><![CDATA[Action]]></phrase>
@@ -14,6 +19,11 @@
   <phrase title="nsx_tg_column_tier" version_id="10070" version_string="0.1.0"><![CDATA[Tier]]></phrase>
   <phrase title="nsx_tg_column_time" version_id="10070" version_string="0.1.0"><![CDATA[Time]]></phrase>
   <phrase title="nsx_tg_column_where" version_id="10070" version_string="0.1.0"><![CDATA[Where]]></phrase>
+  <phrase title="nsx_tg_containfromtier_0" version_id="10070" version_string="0.1.0"><![CDATA[Off]]></phrase>
+  <phrase title="nsx_tg_containfromtier_1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1]]></phrase>
+  <phrase title="nsx_tg_containfromtier_2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2]]></phrase>
+  <phrase title="nsx_tg_containfromtier_3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3]]></phrase>
+  <phrase title="nsx_tg_containfromtier_4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4]]></phrase>
   <phrase title="nsx_tg_deleted_user" version_id="10070" version_string="0.1.0"><![CDATA[Deleted user {id}]]></phrase>
   <phrase title="nsx_tg_filter_all_tiers" version_id="10070" version_string="0.1.0"><![CDATA[All (including logged)]]></phrase>
   <phrase title="nsx_tg_filter_apply" version_id="10070" version_string="0.1.0"><![CDATA[Filter]]></phrase>
@@ -21,10 +31,20 @@
   <phrase title="nsx_tg_filter_show_cleared" version_id="10070" version_string="0.1.0"><![CDATA[Include cleared]]></phrase>
   <phrase title="nsx_tg_filter_tier" version_id="10070" version_string="0.1.0"><![CDATA[Tier]]></phrase>
   <phrase title="nsx_tg_filter_tier_x_up" version_id="10070" version_string="0.1.0"><![CDATA[Tier {tier} and up]]></phrase>
+  <phrase title="nsx_tg_holdlinksfromtier_0" version_id="10070" version_string="0.1.0"><![CDATA[Off]]></phrase>
+  <phrase title="nsx_tg_holdlinksfromtier_1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1]]></phrase>
+  <phrase title="nsx_tg_holdlinksfromtier_2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2]]></phrase>
+  <phrase title="nsx_tg_holdlinksfromtier_3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3]]></phrase>
+  <phrase title="nsx_tg_holdlinksfromtier_4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4]]></phrase>
   <phrase title="nsx_tg_message_not_sent" version_id="10070" version_string="0.1.0"><![CDATA[Your message could not be sent right now. Please try again later or contact the staff.]]></phrase>
   <phrase title="nsx_tg_mode_enforce" version_id="10070" version_string="0.1.0"><![CDATA[Enforce]]></phrase>
   <phrase title="nsx_tg_mode_off" version_id="10070" version_string="0.1.0"><![CDATA[Off]]></phrase>
   <phrase title="nsx_tg_mode_shadow" version_id="10070" version_string="0.1.0"><![CDATA[Shadow (log only)]]></phrase>
+  <phrase title="nsx_tg_moderatefromtier_0" version_id="10070" version_string="0.1.0"><![CDATA[Off]]></phrase>
+  <phrase title="nsx_tg_moderatefromtier_1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1]]></phrase>
+  <phrase title="nsx_tg_moderatefromtier_2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2]]></phrase>
+  <phrase title="nsx_tg_moderatefromtier_3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3]]></phrase>
+  <phrase title="nsx_tg_moderatefromtier_4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4]]></phrase>
   <phrase title="nsx_tg_more_signals_x" version_id="10070" version_string="0.1.0"><![CDATA[+{count} more]]></phrase>
   <phrase title="nsx_tg_no_events" version_id="10070" version_string="0.1.0"><![CDATA[Nothing matches these filters. In shadow mode, items appear here once a member's post reaches tier 1 or the "Log items from" score.]]></phrase>
   <phrase title="nsx_tg_period_all" version_id="10070" version_string="0.1.0"><![CDATA[Everything kept]]></phrase>
@@ -33,6 +53,21 @@
   <phrase title="nsx_tg_period_week" version_id="10070" version_string="0.1.0"><![CDATA[Last 7 days]]></phrase>
   <phrase title="nsx_tg_preset_heightened" version_id="10070" version_string="0.1.0"><![CDATA[Heightened]]></phrase>
   <phrase title="nsx_tg_preset_normal" version_id="10070" version_string="0.1.0"><![CDATA[Normal]]></phrase>
+  <phrase title="nsx_tg_ratelimitfromtier_0" version_id="10070" version_string="0.1.0"><![CDATA[Off]]></phrase>
+  <phrase title="nsx_tg_ratelimitfromtier_1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1]]></phrase>
+  <phrase title="nsx_tg_ratelimitfromtier_2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2]]></phrase>
+  <phrase title="nsx_tg_ratelimitfromtier_3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3]]></phrase>
+  <phrase title="nsx_tg_ratelimitfromtier_4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4]]></phrase>
+  <phrase title="nsx_tg_refusedmfromtier_0" version_id="10070" version_string="0.1.0"><![CDATA[Off]]></phrase>
+  <phrase title="nsx_tg_refusedmfromtier_1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1]]></phrase>
+  <phrase title="nsx_tg_refusedmfromtier_2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2]]></phrase>
+  <phrase title="nsx_tg_refusedmfromtier_3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3]]></phrase>
+  <phrase title="nsx_tg_refusedmfromtier_4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4]]></phrase>
+  <phrase title="nsx_tg_reportfromtier_0" version_id="10070" version_string="0.1.0"><![CDATA[Off]]></phrase>
+  <phrase title="nsx_tg_reportfromtier_1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1]]></phrase>
+  <phrase title="nsx_tg_reportfromtier_2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2]]></phrase>
+  <phrase title="nsx_tg_reportfromtier_3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3]]></phrase>
+  <phrase title="nsx_tg_reportfromtier_4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4]]></phrase>
   <phrase title="nsx_tg_review_description" version_id="10070" version_string="0.1.0"><![CDATA[Scored items, newest first. Approve or delete the content itself in the approval queue; "Clear user" resets the member's score and link hold.]]></phrase>
   <phrase title="nsx_tg_review_title" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard review]]></phrase>
   <phrase title="nsx_tg_total_x" version_id="10070" version_string="0.1.0"><![CDATA[{total} events]]></phrase>
@@ -40,6 +75,7 @@
   <phrase title="nsx_tg_view_member" version_id="10070" version_string="0.1.0"><![CDATA[Member]]></phrase>
   <phrase title="option.nsxTgAlertCooldownHours" version_id="10070" version_string="0.1.0"><![CDATA[Alert cooldown (hours)]]></phrase>
   <phrase title="option.nsxTgAlertEmail" version_id="10070" version_string="0.1.0"><![CDATA[Staff alert email]]></phrase>
+  <phrase title="option.nsxTgAlertFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Email staff from]]></phrase>
   <phrase title="option.nsxTgAllowCreditCap" version_id="10070" version_string="0.1.0"><![CDATA[Allow-list credit: maximum (points)]]></phrase>
   <phrase title="option.nsxTgAllowCreditPoints" version_id="10070" version_string="0.1.0"><![CDATA[Credit per allow-listed domain (points)]]></phrase>
   <phrase title="option.nsxTgAllowDomains" version_id="10070" version_string="0.1.0"><![CDATA[Allow list]]></phrase>
@@ -47,7 +83,7 @@
   <phrase title="option.nsxTgAnchorMismatchPoints" version_id="10070" version_string="0.1.0"><![CDATA[Link text shows another domain (points)]]></phrase>
   <phrase title="option.nsxTgArchiveExtensions" version_id="10070" version_string="0.1.0"><![CDATA[Archive file extensions]]></phrase>
   <phrase title="option.nsxTgArchivePoints" version_id="10070" version_string="0.1.0"><![CDATA[Archive link (points)]]></phrase>
-  <phrase title="option.nsxTgContainmentEnabled" version_id="10070" version_string="0.1.0"><![CDATA[Allow tier 4 containment]]></phrase>
+  <phrase title="option.nsxTgContainFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Log out and quarantine from]]></phrase>
   <phrase title="option.nsxTgCountryHeader" version_id="10070" version_string="0.1.0"><![CDATA[Country header name]]></phrase>
   <phrase title="option.nsxTgCrossAccountCap" version_id="10070" version_string="0.1.0"><![CDATA[Cap on points from other accounts (points)]]></phrase>
   <phrase title="option.nsxTgDampenerDays" version_id="10070" version_string="0.1.0"><![CDATA[Dampening after a staff clear (days)]]></phrase>
@@ -56,7 +92,7 @@
   <phrase title="option.nsxTgDenyDomains" version_id="10070" version_string="0.1.0"><![CDATA[Deny list]]></phrase>
   <phrase title="option.nsxTgDmFanoutCap" version_id="10070" version_string="0.1.0"><![CDATA[DM fan-out: maximum (points)]]></phrase>
   <phrase title="option.nsxTgDmFanoutExtraPoints" version_id="10070" version_string="0.1.0"><![CDATA[DM fan-out: points per extra recipient (points)]]></phrase>
-  <phrase title="option.nsxTgDmFanoutMinRecipients" version_id="10070" version_string="0.1.0"><![CDATA[Recipient count]]></phrase>
+  <phrase title="option.nsxTgDmFanoutMinRecipients" version_id="10070" version_string="0.1.0"><![CDATA[DM fan-out: recipient count]]></phrase>
   <phrase title="option.nsxTgDmFanoutPoints" version_id="10070" version_string="0.1.0"><![CDATA[Messages to many people (points)]]></phrase>
   <phrase title="option.nsxTgDmFanoutWindowHours" version_id="10070" version_string="0.1.0"><![CDATA[DM fan-out: window (hours)]]></phrase>
   <phrase title="option.nsxTgDomainSpreadMinThreads" version_id="10070" version_string="0.1.0"><![CDATA[Domain spread: thread count]]></phrase>
@@ -82,7 +118,9 @@
   <phrase title="option.nsxTgHeightenedTier4" version_id="10070" version_string="0.1.0"><![CDATA[Heightened tier 4 (points)]]></phrase>
   <phrase title="option.nsxTgHeightenedTrustedMultiplier" version_id="10070" version_string="0.1.0"><![CDATA[Heightened trusted multiplier]]></phrase>
   <phrase title="option.nsxTgHeightenedWeightFactor" version_id="10070" version_string="0.1.0"><![CDATA[Heightened points factor]]></phrase>
+  <phrase title="option.nsxTgHighConfidenceTier" version_id="10070" version_string="0.1.0"><![CDATA[Mark reports high confidence from tier]]></phrase>
   <phrase title="option.nsxTgHistoryRetentionDays" version_id="10070" version_string="0.1.0"><![CDATA[Keep link history for (days)]]></phrase>
+  <phrase title="option.nsxTgHoldLinksFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Hold later link posts from]]></phrase>
   <phrase title="option.nsxTgHoldLinksHours" version_id="10070" version_string="0.1.0"><![CDATA[Link hold period (hours)]]></phrase>
   <phrase title="option.nsxTgInvisibleCharPoints" version_id="10070" version_string="0.1.0"><![CDATA[Invisible characters (points)]]></phrase>
   <phrase title="option.nsxTgLinkCountCap" version_id="10070" version_string="0.1.0"><![CDATA[Many domains: maximum (points)]]></phrase>
@@ -98,6 +136,7 @@
   <phrase title="option.nsxTgLowMessage20Points" version_id="10070" version_string="0.1.0"><![CDATA[Fewer than 20 messages (points)]]></phrase>
   <phrase title="option.nsxTgLowMessage5Points" version_id="10070" version_string="0.1.0"><![CDATA[Fewer than 5 messages (points)]]></phrase>
   <phrase title="option.nsxTgMode" version_id="10070" version_string="0.1.0"><![CDATA[Mode]]></phrase>
+  <phrase title="option.nsxTgModerateFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Send posts to the approval queue from]]></phrase>
   <phrase title="option.nsxTgNearDuplicateCap" version_id="10070" version_string="0.1.0"><![CDATA[Near-duplicate: maximum (points)]]></phrase>
   <phrase title="option.nsxTgNearDuplicateDistance" version_id="10070" version_string="0.1.0"><![CDATA[Near-duplicate: closeness (bits)]]></phrase>
   <phrase title="option.nsxTgNearDuplicateExtraPoints" version_id="10070" version_string="0.1.0"><![CDATA[Near-duplicate: points per extra match (points)]]></phrase>
@@ -117,16 +156,24 @@
   <phrase title="option.nsxTgOwnThreadMultiplier" version_id="10070" version_string="0.1.0"><![CDATA[Own-thread multiplier]]></phrase>
   <phrase title="option.nsxTgPasswordChangeHours" version_id="10070" version_string="0.1.0"><![CDATA[Password change counts for (hours)]]></phrase>
   <phrase title="option.nsxTgPasswordChangePoints" version_id="10070" version_string="0.1.0"><![CDATA[Password changed recently (points)]]></phrase>
-  <phrase title="option.nsxTgPreset" version_id="10070" version_string="0.1.0"><![CDATA[Preset]]></phrase>
+  <phrase title="option.nsxTgPreset" version_id="10070" version_string="0.1.0"><![CDATA[Threat level]]></phrase>
   <phrase title="option.nsxTgProtectedBrands" version_id="10070" version_string="0.1.0"><![CDATA[Protected brand names]]></phrase>
   <phrase title="option.nsxTgPunycodePoints" version_id="10070" version_string="0.1.0"><![CDATA[Non-Latin or punycode host (points)]]></phrase>
   <phrase title="option.nsxTgQuarantineGroupId" version_id="10070" version_string="0.1.0"><![CDATA[Quarantine user group]]></phrase>
+  <phrase title="option.nsxTgRateLimitFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Rate-limit link posts from]]></phrase>
+  <phrase title="option.nsxTgRateLimitHours" version_id="10070" version_string="0.1.0"><![CDATA[Rate limit period (hours)]]></phrase>
+  <phrase title="option.nsxTgRateLimitMinutes" version_id="10070" version_string="0.1.0"><![CDATA[Rate limit gap between link posts (minutes)]]></phrase>
   <phrase title="option.nsxTgRawIpPoints" version_id="10070" version_string="0.1.0"><![CDATA[Raw IP address (points)]]></phrase>
+  <phrase title="option.nsxTgRefuseDmFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Refuse conversations from]]></phrase>
   <phrase title="option.nsxTgRepeatUrlCap" version_id="10070" version_string="0.1.0"><![CDATA[Same link: maximum (points)]]></phrase>
   <phrase title="option.nsxTgRepeatUrlExtraPoints" version_id="10070" version_string="0.1.0"><![CDATA[Same link: points per extra repeat (points)]]></phrase>
   <phrase title="option.nsxTgRepeatUrlMinCount" version_id="10070" version_string="0.1.0"><![CDATA[Same link: repeat count]]></phrase>
   <phrase title="option.nsxTgRepeatUrlPoints" version_id="10070" version_string="0.1.0"><![CDATA[Same link repeated (points)]]></phrase>
   <phrase title="option.nsxTgRepeatUrlWindowHours" version_id="10070" version_string="0.1.0"><![CDATA[Same link: window (hours)]]></phrase>
+  <phrase title="option.nsxTgReportCooldownHours" version_id="10070" version_string="0.1.0"><![CDATA[One report per member per (hours)]]></phrase>
+  <phrase title="option.nsxTgReportFromTier" version_id="10070" version_string="0.1.0"><![CDATA[File a report from]]></phrase>
+  <phrase title="option.nsxTgReporterUsername" version_id="10070" version_string="0.1.0"><![CDATA[Reporter account]]></phrase>
+  <phrase title="option.nsxTgReportsPerHour" version_id="10070" version_string="0.1.0"><![CDATA[Most automatic reports per hour]]></phrase>
   <phrase title="option.nsxTgRiskyFileCap" version_id="10070" version_string="0.1.0"><![CDATA[Risky file: maximum (points)]]></phrase>
   <phrase title="option.nsxTgRiskyHostCap" version_id="10070" version_string="0.1.0"><![CDATA[Risky host: maximum (points)]]></phrase>
   <phrase title="option.nsxTgSharedUrlMinUsers" version_id="10070" version_string="0.1.0"><![CDATA[Shared link: account count]]></phrase>
@@ -139,17 +186,18 @@
   <phrase title="option.nsxTgStructureWindowHours" version_id="10070" version_string="0.1.0"><![CDATA[Layout: window (hours)]]></phrase>
   <phrase title="option.nsxTgSuspiciousTldPoints" version_id="10070" version_string="0.1.0"><![CDATA[Suspicious TLD (points)]]></phrase>
   <phrase title="option.nsxTgSuspiciousTlds" version_id="10070" version_string="0.1.0"><![CDATA[Suspicious TLDs]]></phrase>
-  <phrase title="option.nsxTgTier1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1: approval queue (points)]]></phrase>
-  <phrase title="option.nsxTgTier2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2: hold links (points)]]></phrase>
-  <phrase title="option.nsxTgTier3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3: alert staff (points)]]></phrase>
-  <phrase title="option.nsxTgTier4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4: contain (points)]]></phrase>
+  <phrase title="option.nsxTgTier1" version_id="10070" version_string="0.1.0"><![CDATA[Tier 1 (points)]]></phrase>
+  <phrase title="option.nsxTgTier2" version_id="10070" version_string="0.1.0"><![CDATA[Tier 2 (points)]]></phrase>
+  <phrase title="option.nsxTgTier3" version_id="10070" version_string="0.1.0"><![CDATA[Tier 3 (points)]]></phrase>
+  <phrase title="option.nsxTgTier4" version_id="10070" version_string="0.1.0"><![CDATA[Tier 4 (points)]]></phrase>
   <phrase title="option.nsxTgTrustedGroupIds" version_id="10070" version_string="0.1.0"><![CDATA[Trusted user groups]]></phrase>
   <phrase title="option.nsxTgTrustedMultiplier" version_id="10070" version_string="0.1.0"><![CDATA[Trusted multiplier]]></phrase>
   <phrase title="option.nsxTgUnlistedDomainCap" version_id="10070" version_string="0.1.0"><![CDATA[Unlisted domains: maximum (points)]]></phrase>
   <phrase title="option.nsxTgUnlistedDomainPoints" version_id="10070" version_string="0.1.0"><![CDATA[Domain not on the allow list (points)]]></phrase>
   <phrase title="option.nsxTgUserScoreShare" version_id="10070" version_string="0.1.0"><![CDATA[Share of each item added to the running score]]></phrase>
   <phrase title="option_explain.nsxTgAlertCooldownHours" version_id="10070" version_string="0.1.0"><![CDATA[At most one staff alert per member in this time. Default: 6 hours.]]></phrase>
-  <phrase title="option_explain.nsxTgAlertEmail" version_id="10070" version_string="0.1.0"><![CDATA[Where tier 3 alerts go. Leave empty for no email; events are always on the review page. Default: empty.]]></phrase>
+  <phrase title="option_explain.nsxTgAlertEmail" version_id="10070" version_string="0.1.0"><![CDATA[Leave empty for no email. Default: empty.]]></phrase>
+  <phrase title="option_explain.nsxTgAlertFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Sends the staff alert email (address below), at most once per member every few hours. Default: Off.]]></phrase>
   <phrase title="option_explain.nsxTgAllowCreditCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 10 points.]]></phrase>
   <phrase title="option_explain.nsxTgAllowCreditPoints" version_id="10070" version_string="0.1.0"><![CDATA[Subtracted per allow-listed domain. Can cancel link points only, never behaviour or account points. Default: 5 points.]]></phrase>
   <phrase title="option_explain.nsxTgAllowDomains" version_id="10070" version_string="0.1.0"><![CDATA[Known file and store hosts. Only a small credit: file, disguise and look-alike checks still apply and repeats count at a reduced rate. Your forum's own domain is always internal. Default: 18 entries.]]></phrase>
@@ -157,17 +205,17 @@
   <phrase title="option_explain.nsxTgAnchorMismatchPoints" version_id="10070" version_string="0.1.0"><![CDATA[The visible link text names a different domain from the real target. Default: 15 points.]]></phrase>
   <phrase title="option_explain.nsxTgArchiveExtensions" version_id="10070" version_string="0.1.0"><![CDATA[One per line, without the dot. Default: 3 entries.]]></phrase>
   <phrase title="option_explain.nsxTgArchivePoints" version_id="10070" version_string="0.1.0"><![CDATA[.zip, .rar or .7z links on any host, allow-listed or not. Default: 6 points.]]></phrase>
-  <phrase title="option_explain.nsxTgContainmentEnabled" version_id="10070" version_string="0.1.0"><![CDATA[Needs a quarantine group (under Trusted groups & exemptions). Leave off until tier 3 rarely catches innocent members. Default: Off.]]></phrase>
-  <phrase title="option_explain.nsxTgCountryHeader" version_id="10070" version_string="0.1.0"><![CDATA[Empty turns the country check off. Behind Cloudflare with IP geolocation, enter CF-IPCountry. Only use a header your proxy always sets. Default: empty.]]></phrase>
+  <phrase title="option_explain.nsxTgContainFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Opt-in. Ends the member's sessions and adds the quarantine group (set under Advanced). Leave Off until reports at that tier are reliably right. Default: Off.]]></phrase>
+  <phrase title="option_explain.nsxTgCountryHeader" version_id="10070" version_string="0.1.0"><![CDATA[Off (empty) by default. Warning: only enter a header that your proxy always overwrites, for example CF-IPCountry when the origin accepts traffic from Cloudflare only. If visitors can reach the server directly they can send any country they like. Default: empty.]]></phrase>
   <phrase title="option_explain.nsxTgCrossAccountCap" version_id="10070" version_string="0.1.0"><![CDATA[Shared-link and shared-layout points are limited to this unless the member shows risk of their own. Default: 8 points.]]></phrase>
   <phrase title="option_explain.nsxTgDampenerDays" version_id="10070" version_string="0.1.0"><![CDATA[How long a cleared member's scores are reduced. Default: 7 days.]]></phrase>
   <phrase title="option_explain.nsxTgDampenerMultiplier" version_id="10070" version_string="0.1.0"><![CDATA[0.5 halves a cleared member's scores. Default: 0.5.]]></phrase>
-  <phrase title="option_explain.nsxTgDenyDomainPoints" version_id="10070" version_string="0.1.0"><![CDATA[A deny-listed link always goes to review as well, whatever the score. Default: 40 points.]]></phrase>
+  <phrase title="option_explain.nsxTgDenyDomainPoints" version_id="10070" version_string="0.1.0"><![CDATA[A deny-listed link is also raised to the report tier, whatever the score. Default: 40 points.]]></phrase>
   <phrase title="option_explain.nsxTgDenyDomains" version_id="10070" version_string="0.1.0"><![CDATA[Confirmed malicious domains. Use *.example.com to include subdomains. Default: empty.]]></phrase>
   <phrase title="option_explain.nsxTgDmFanoutCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 30 points.]]></phrase>
   <phrase title="option_explain.nsxTgDmFanoutExtraPoints" version_id="10070" version_string="0.1.0"><![CDATA[Default: 2 points.]]></phrase>
-  <phrase title="option_explain.nsxTgDmFanoutMinRecipients" version_id="10070" version_string="0.1.0"><![CDATA[Distinct people in new conversations within the hour, this one included. Default: 5.]]></phrase>
-  <phrase title="option_explain.nsxTgDmFanoutPoints" version_id="10070" version_string="0.1.0"><![CDATA[When the recipient count is reached. Default: 10 points.]]></phrase>
+  <phrase title="option_explain.nsxTgDmFanoutMinRecipients" version_id="10070" version_string="0.1.0"><![CDATA[Distinct people in new conversations within the window, this one included. Default: 5.]]></phrase>
+  <phrase title="option_explain.nsxTgDmFanoutPoints" version_id="10070" version_string="0.1.0"><![CDATA[When the recipient count (under Advanced) is reached. Default: 10 points.]]></phrase>
   <phrase title="option_explain.nsxTgDmFanoutWindowHours" version_id="10070" version_string="0.1.0"><![CDATA[Default: 1 hours.]]></phrase>
   <phrase title="option_explain.nsxTgDomainSpreadMinThreads" version_id="10070" version_string="0.1.0"><![CDATA[Default: 3.]]></phrase>
   <phrase title="option_explain.nsxTgDomainSpreadPoints" version_id="10070" version_string="0.1.0"><![CDATA[When one member links a domain in several threads or conversations. Default: 10 points.]]></phrase>
@@ -176,38 +224,41 @@
   <phrase title="option_explain.nsxTgDormantPoints" version_id="10070" version_string="0.1.0"><![CDATA[Inactive for the "Dormant after" days under Advanced before this visit. Default: 12 points.]]></phrase>
   <phrase title="option_explain.nsxTgEditLinkCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 16 points.]]></phrase>
   <phrase title="option_explain.nsxTgEditLinkOldPostDays" version_id="10070" version_string="0.1.0"><![CDATA[Default: 30 days.]]></phrase>
-  <phrase title="option_explain.nsxTgEditLinkPoints" version_id="10070" version_string="0.1.0"><![CDATA[When an edit adds an unlisted link. Doubled for old posts (age set under Advanced). Default: 8 points.]]></phrase>
+  <phrase title="option_explain.nsxTgEditLinkPoints" version_id="10070" version_string="0.1.0"><![CDATA[When an edit adds an unlisted link. Doubled for old posts. Default: 8 points.]]></phrase>
   <phrase title="option_explain.nsxTgEmailChangeDays" version_id="10070" version_string="0.1.0"><![CDATA[Default: 7 days.]]></phrase>
-  <phrase title="option_explain.nsxTgEmailChangePoints" version_id="10070" version_string="0.1.0"><![CDATA[Takeovers often change the email. "Recently" is set under Advanced. Default: 12 points.]]></phrase>
+  <phrase title="option_explain.nsxTgEmailChangePoints" version_id="10070" version_string="0.1.0"><![CDATA[Takeovers often change the email. Default: 12 points.]]></phrase>
   <phrase title="option_explain.nsxTgExecutableExtensions" version_id="10070" version_string="0.1.0"><![CDATA[One per line, without the dot. Default: 14 entries.]]></phrase>
-  <phrase title="option_explain.nsxTgExecutablePoints" version_id="10070" version_string="0.1.0"><![CDATA[Links ending in .exe, .scr, .apk and similar. Default: 12 points.]]></phrase>
-  <phrase title="option_explain.nsxTgExemptGroupIds" version_id="10070" version_string="0.1.0"><![CDATA[Never actioned, like staff. Moderators and administrators are always exempt. Default: none.]]></phrase>
+  <phrase title="option_explain.nsxTgExecutablePoints" version_id="10070" version_string="0.1.0"><![CDATA[Links ending in .exe, .scr, .apk and similar, on any host. Default: 12 points.]]></phrase>
+  <phrase title="option_explain.nsxTgExemptGroupIds" version_id="10070" version_string="0.1.0"><![CDATA[Never reported or actioned, like staff. Moderators and administrators are always exempt. Default: none.]]></phrase>
   <phrase title="option_explain.nsxTgFirstLinkPoints" version_id="10070" version_string="0.1.0"><![CDATA[History starts at install. Default: 8 points.]]></phrase>
   <phrase title="option_explain.nsxTgHalfLifeHours" version_id="10070" version_string="0.1.0"><![CDATA[A member's running score halves every this many hours, so slow spam still adds up. Default: 24 hours.]]></phrase>
-  <phrase title="option_explain.nsxTgHeightenedExpiryHours" version_id="10070" version_string="0.1.0"><![CDATA[The hourly cron sets the preset back to Normal this long after Heightened was turned on. 0 keeps it on until you change it. Default: 72 hours.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedExpiryHours" version_id="10070" version_string="0.1.0"><![CDATA[The hourly cron sets the threat level back to Normal this long after Heightened was turned on. 0 keeps it on until you change it. Default: 72 hours.]]></phrase>
   <phrase title="option_explain.nsxTgHeightenedHalfLifeHours" version_id="10070" version_string="0.1.0"><![CDATA[Score memory while Heightened is on. Default: 72 hours.]]></phrase>
-  <phrase title="option_explain.nsxTgHeightenedTier1" version_id="10070" version_string="0.1.0"><![CDATA[Used instead of tier 1 with the Heightened preset. Default: 18 points.]]></phrase>
-  <phrase title="option_explain.nsxTgHeightenedTier2" version_id="10070" version_string="0.1.0"><![CDATA[Used instead of tier 2 with the Heightened preset. Default: 35 points.]]></phrase>
-  <phrase title="option_explain.nsxTgHeightenedTier3" version_id="10070" version_string="0.1.0"><![CDATA[Used instead of tier 3 with the Heightened preset. Default: 50 points.]]></phrase>
-  <phrase title="option_explain.nsxTgHeightenedTier4" version_id="10070" version_string="0.1.0"><![CDATA[Used instead of tier 4 with the Heightened preset. Default: 70 points.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedTier1" version_id="10070" version_string="0.1.0"><![CDATA[Used instead of tier 1 with the Heightened threat level. Default: 18 points.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedTier2" version_id="10070" version_string="0.1.0"><![CDATA[Used instead of tier 2 with the Heightened threat level. Default: 35 points.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedTier3" version_id="10070" version_string="0.1.0"><![CDATA[Used instead of tier 3 with the Heightened threat level. Default: 50 points.]]></phrase>
+  <phrase title="option_explain.nsxTgHeightenedTier4" version_id="10070" version_string="0.1.0"><![CDATA[Used instead of tier 4 with the Heightened threat level. Default: 70 points.]]></phrase>
   <phrase title="option_explain.nsxTgHeightenedTrustedMultiplier" version_id="10070" version_string="0.1.0"><![CDATA[Trusted multiplier while Heightened is on. Default: 0.5.]]></phrase>
   <phrase title="option_explain.nsxTgHeightenedWeightFactor" version_id="10070" version_string="0.1.0"><![CDATA[Signal points and caps are multiplied by this. Default: 1.5.]]></phrase>
-  <phrase title="option_explain.nsxTgHistoryRetentionDays" version_id="10070" version_string="0.1.0"><![CDATA[How long a domain stays "known" for a member after they last linked it. Default: 90 days.]]></phrase>
-  <phrase title="option_explain.nsxTgHoldLinksHours" version_id="10070" version_string="0.1.0"><![CDATA[How long a member's link posts stay held after tier 2. Default: 24 hours.]]></phrase>
+  <phrase title="option_explain.nsxTgHighConfidenceTier" version_id="10070" version_string="0.1.0"><![CDATA[Default: 3.]]></phrase>
+  <phrase title="option_explain.nsxTgHistoryRetentionDays" version_id="10070" version_string="0.1.0"><![CDATA[How long a domain stays "known" for a member after they last linked it. At most 365. Default: 90 days.]]></phrase>
+  <phrase title="option_explain.nsxTgHoldLinksFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Opt-in. The member's link posts go to the approval queue for the next 24 hours. Default: Off.]]></phrase>
+  <phrase title="option_explain.nsxTgHoldLinksHours" version_id="10070" version_string="0.1.0"><![CDATA[How long a member's link posts stay held. Default: 24 hours.]]></phrase>
   <phrase title="option_explain.nsxTgInvisibleCharPoints" version_id="10070" version_string="0.1.0"><![CDATA[Inside a URL, or more than two in the text. Default: 5 points.]]></phrase>
   <phrase title="option_explain.nsxTgLinkCountCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 12 points.]]></phrase>
   <phrase title="option_explain.nsxTgLinkCountMaxDomains" version_id="10070" version_string="0.1.0"><![CDATA[Default: 4.]]></phrase>
   <phrase title="option_explain.nsxTgLinkCountPoints" version_id="10070" version_string="0.1.0"><![CDATA[Default: 3 points.]]></phrase>
   <phrase title="option_explain.nsxTgLinkOnlyPoints" version_id="10070" version_string="0.1.0"><![CDATA[A post with an unlisted link and fewer than four words, or mostly links. Default: 5 points.]]></phrase>
   <phrase title="option_explain.nsxTgLogMinScore" version_id="10070" version_string="0.1.0"><![CDATA[Items below tier 1 are logged only from this score, so ordinary link posts do not fill the log. Default: 10 points.]]></phrase>
-  <phrase title="option_explain.nsxTgLogRetentionDays" version_id="10070" version_string="0.1.0"><![CDATA[Older events are deleted. Default: 90 days.]]></phrase>
-  <phrase title="option_explain.nsxTgLogStaff" version_id="10070" version_string="0.1.0"><![CDATA[Score and log staff and exempt members (never actioned). Default: Off.]]></phrase>
+  <phrase title="option_explain.nsxTgLogRetentionDays" version_id="10070" version_string="0.1.0"><![CDATA[Older events are deleted. At most 365. Default: 90 days.]]></phrase>
+  <phrase title="option_explain.nsxTgLogStaff" version_id="10070" version_string="0.1.0"><![CDATA[Score and log staff and exempt members (never reported or actioned). Default: Off.]]></phrase>
   <phrase title="option_explain.nsxTgLongDormantDays" version_id="10070" version_string="0.1.0"><![CDATA[Default: 365 days.]]></phrase>
-  <phrase title="option_explain.nsxTgLongDormantPoints" version_id="10070" version_string="0.1.0"><![CDATA[Used instead of the line above after the "Long dormant after" days. Default: 18 points.]]></phrase>
+  <phrase title="option_explain.nsxTgLongDormantPoints" version_id="10070" version_string="0.1.0"><![CDATA[Used instead of the dormant points after the "Long dormant after" days. Default: 18 points.]]></phrase>
   <phrase title="option_explain.nsxTgLookalikePoints" version_id="10070" version_string="0.1.0"><![CDATA[Hosts imitating a name from the protected brands list. Default: 25 points.]]></phrase>
   <phrase title="option_explain.nsxTgLowMessage20Points" version_id="10070" version_string="0.1.0"><![CDATA[Default: 4 points.]]></phrase>
   <phrase title="option_explain.nsxTgLowMessage5Points" version_id="10070" version_string="0.1.0"><![CDATA[On link posts. Default: 10 points.]]></phrase>
-  <phrase title="option_explain.nsxTgMode" version_id="10070" version_string="0.1.0"><![CDATA[Off: nothing is checked. Shadow: link posts are scored and logged, nothing is held or refused. Enforce: the action thresholds are applied. Run Shadow for one or two weeks before Enforce. Default: Shadow (log only).]]></phrase>
+  <phrase title="option_explain.nsxTgMode" version_id="10070" version_string="0.1.0"><![CDATA[Off: nothing is checked. Shadow: link posts are scored and logged on the review page; no reports, nothing held. Enforce: reports are filed and any actions you switched on are applied. Run Shadow for one or two weeks first. Default: Shadow (log only).]]></phrase>
+  <phrase title="option_explain.nsxTgModerateFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Opt-in. The post or thread waits for approval instead of appearing. Default: Off.]]></phrase>
   <phrase title="option_explain.nsxTgNearDuplicateCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 20 points.]]></phrase>
   <phrase title="option_explain.nsxTgNearDuplicateDistance" version_id="10070" version_string="0.1.0"><![CDATA[How many of 64 fingerprint bits may differ. Lower is stricter. Default: 3 bits.]]></phrase>
   <phrase title="option_explain.nsxTgNearDuplicateExtraPoints" version_id="10070" version_string="0.1.0"><![CDATA[Default: 4 points.]]></phrase>
@@ -216,7 +267,7 @@
   <phrase title="option_explain.nsxTgNewAccount30dPoints" version_id="10070" version_string="0.1.0"><![CDATA[Default: 8 points.]]></phrase>
   <phrase title="option_explain.nsxTgNewAccount7dPoints" version_id="10070" version_string="0.1.0"><![CDATA[On link posts. Default: 15 points.]]></phrase>
   <phrase title="option_explain.nsxTgNewAccount90dPoints" version_id="10070" version_string="0.1.0"><![CDATA[Default: 3 points.]]></phrase>
-  <phrase title="option_explain.nsxTgNewCountryPoints" version_id="10070" version_string="0.1.0"><![CDATA[Only with a country header set under Advanced. Default: 10 points.]]></phrase>
+  <phrase title="option_explain.nsxTgNewCountryPoints" version_id="10070" version_string="0.1.0"><![CDATA[Only with a country header set below. Default: 10 points.]]></phrase>
   <phrase title="option_explain.nsxTgNewDomainCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 9 points.]]></phrase>
   <phrase title="option_explain.nsxTgNewDomainPoints" version_id="10070" version_string="0.1.0"><![CDATA[Per unlisted domain the member has not linked before. Default: 3 points.]]></phrase>
   <phrase title="option_explain.nsxTgNewNetworkHistoryDays" version_id="10070" version_string="0.1.0"><![CDATA[Counted back from the member's previous visit. Default: 90 days.]]></phrase>
@@ -230,13 +281,21 @@
   <phrase title="option_explain.nsxTgPreset" version_id="10070" version_string="0.1.0"><![CDATA[Heightened is for an active spam wave: lower thresholds, higher signal points, longer score memory. The Heightened values are under Advanced. Default: Normal.]]></phrase>
   <phrase title="option_explain.nsxTgProtectedBrands" version_id="10070" version_string="0.1.0"><![CDATA[Names without the TLD. Hosts imitating them score as look-alikes. Default: 8 entries.]]></phrase>
   <phrase title="option_explain.nsxTgPunycodePoints" version_id="10070" version_string="0.1.0"><![CDATA[Hosts with xn-- labels or non-ASCII characters. Default: 12 points.]]></phrase>
-  <phrase title="option_explain.nsxTgQuarantineGroupId" version_id="10070" version_string="0.1.0"><![CDATA[Added at tier 4. Create a group that cannot post links, start conversations or post without approval, then choose it here. Default: none.]]></phrase>
+  <phrase title="option_explain.nsxTgQuarantineGroupId" version_id="10070" version_string="0.1.0"><![CDATA[Added by "Log out and quarantine". Create a group that cannot post links, start conversations or post without approval, then choose it here. Default: none.]]></phrase>
+  <phrase title="option_explain.nsxTgRateLimitFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Opt-in. For 24 hours, a link post less than 10 minutes after the member's last one waits for approval. Default: Off.]]></phrase>
+  <phrase title="option_explain.nsxTgRateLimitHours" version_id="10070" version_string="0.1.0"><![CDATA[Default: 24 hours.]]></phrase>
+  <phrase title="option_explain.nsxTgRateLimitMinutes" version_id="10070" version_string="0.1.0"><![CDATA[Default: 10.]]></phrase>
   <phrase title="option_explain.nsxTgRawIpPoints" version_id="10070" version_string="0.1.0"><![CDATA[Links to an IP address, including decimal and hex forms. Default: 15 points.]]></phrase>
+  <phrase title="option_explain.nsxTgRefuseDmFromTier" version_id="10070" version_string="0.1.0"><![CDATA[Opt-in. The conversation is not sent; the member sees a neutral message. Text-only messages to staff are never refused. Default: Off.]]></phrase>
   <phrase title="option_explain.nsxTgRepeatUrlCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 24 points.]]></phrase>
   <phrase title="option_explain.nsxTgRepeatUrlExtraPoints" version_id="10070" version_string="0.1.0"><![CDATA[Default: 4 points.]]></phrase>
   <phrase title="option_explain.nsxTgRepeatUrlMinCount" version_id="10070" version_string="0.1.0"><![CDATA[Posts with the same link, this one included. Default: 3.]]></phrase>
   <phrase title="option_explain.nsxTgRepeatUrlPoints" version_id="10070" version_string="0.1.0"><![CDATA[When one member posts the same link in the repeat count of posts. Default: 8 points.]]></phrase>
   <phrase title="option_explain.nsxTgRepeatUrlWindowHours" version_id="10070" version_string="0.1.0"><![CDATA[Default: 24 hours.]]></phrase>
+  <phrase title="option_explain.nsxTgReportCooldownHours" version_id="10070" version_string="0.1.0"><![CDATA[Later items are only logged. Default: 24 hours.]]></phrase>
+  <phrase title="option_explain.nsxTgReportFromTier" version_id="10070" version_string="0.1.0"><![CDATA[One report in XenForo's report queue, written by the reporter account below, listing the score and the main reasons. At most one open report per member, and at most one per member per day. Default: Tier 2.]]></phrase>
+  <phrase title="option_explain.nsxTgReporterUsername" version_id="10070" version_string="0.1.0"><![CDATA[User name the reports are filed as. Create a plain member account such as "TrustGuard" for this. Default: empty.]]></phrase>
+  <phrase title="option_explain.nsxTgReportsPerHour" version_id="10070" version_string="0.1.0"><![CDATA[Past this, items are only logged and the review page shows a warning, so a wave cannot flood the report queue. Default: 20.]]></phrase>
   <phrase title="option_explain.nsxTgRiskyFileCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 18 points.]]></phrase>
   <phrase title="option_explain.nsxTgRiskyHostCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 30 points.]]></phrase>
   <phrase title="option_explain.nsxTgSharedUrlMinUsers" version_id="10070" version_string="0.1.0"><![CDATA[Default: 3.]]></phrase>
@@ -249,10 +308,10 @@
   <phrase title="option_explain.nsxTgStructureWindowHours" version_id="10070" version_string="0.1.0"><![CDATA[Default: 24 hours.]]></phrase>
   <phrase title="option_explain.nsxTgSuspiciousTldPoints" version_id="10070" version_string="0.1.0"><![CDATA[Hosts on a TLD from the suspicious TLD list, allow-listed or not. Default: 5 points.]]></phrase>
   <phrase title="option_explain.nsxTgSuspiciousTlds" version_id="10070" version_string="0.1.0"><![CDATA[One TLD per line, without the dot. Default: 10 entries.]]></phrase>
-  <phrase title="option_explain.nsxTgTier1" version_id="10070" version_string="0.1.0"><![CDATA[The post or thread goes to the approval queue; a conversation is refused with a neutral message. Default: 25 points.]]></phrase>
-  <phrase title="option_explain.nsxTgTier2" version_id="10070" version_string="0.1.0"><![CDATA[Also holds every link post from this member for review for the hold period below. Default: 45 points.]]></phrase>
-  <phrase title="option_explain.nsxTgTier3" version_id="10070" version_string="0.1.0"><![CDATA[Also emails the staff alert address. Default: 65 points.]]></phrase>
-  <phrase title="option_explain.nsxTgTier4" version_id="10070" version_string="0.1.0"><![CDATA[Also logs the member out on all devices and adds the quarantine group, if containment is on. Default: 85 points.]]></phrase>
+  <phrase title="option_explain.nsxTgTier1" version_id="10070" version_string="0.1.0"><![CDATA[Logged on the TrustGuard review page. Default: 25 points.]]></phrase>
+  <phrase title="option_explain.nsxTgTier2" version_id="10070" version_string="0.1.0"><![CDATA[With the default settings, one report is filed for moderators. Default: 45 points.]]></phrase>
+  <phrase title="option_explain.nsxTgTier3" version_id="10070" version_string="0.1.0"><![CDATA[The report says "high confidence". Default: 65 points.]]></phrase>
+  <phrase title="option_explain.nsxTgTier4" version_id="10070" version_string="0.1.0"><![CDATA[The strongest tier; only used by actions you switch on below. Default: 85 points.]]></phrase>
   <phrase title="option_explain.nsxTgTrustedGroupIds" version_id="10070" version_string="0.1.0"><![CDATA[Uploaders, developers, translators. Their link and behaviour points are multiplied by the trusted multiplier; account checks still count in full. Default: none.]]></phrase>
   <phrase title="option_explain.nsxTgTrustedMultiplier" version_id="10070" version_string="0.1.0"><![CDATA[0.3 keeps 30% of the points. Default: 0.3.]]></phrase>
   <phrase title="option_explain.nsxTgUnlistedDomainCap" version_id="10070" version_string="0.1.0"><![CDATA[Default: 12 points.]]></phrase>
@@ -266,16 +325,16 @@
   <phrase title="option_group.nsxTgPrivacy" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard 9. Data & privacy]]></phrase>
   <phrase title="option_group.nsxTgRepeats" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard 4. Repeat & duplicate checks]]></phrase>
   <phrase title="option_group.nsxTgStatus" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard 1. Status & mode]]></phrase>
-  <phrase title="option_group.nsxTgThresholds" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard 2. Action thresholds]]></phrase>
+  <phrase title="option_group.nsxTgThresholds" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard 2. Flags & actions]]></phrase>
   <phrase title="option_group.nsxTgTrust" version_id="10070" version_string="0.1.0"><![CDATA[TrustGuard 7. Trusted groups & exemptions]]></phrase>
   <phrase title="option_group_description.nsxTgAccount" version_id="10070" version_string="0.1.0"><![CDATA[Points from the state of the account. They only count on posts with links or on mass messages.]]></phrase>
-  <phrase title="option_group_description.nsxTgAdvanced" version_id="10070" version_string="0.1.0"><![CDATA[Caps, time windows, counts and the Heightened values. The defaults suit most boards.]]></phrase>
+  <phrase title="option_group_description.nsxTgAdvanced" version_id="10070" version_string="0.1.0"><![CDATA[Caps, time windows, counts, lists and the Heightened values. The defaults suit most boards.]]></phrase>
   <phrase title="option_group_description.nsxTgDm" version_id="10070" version_string="0.1.0"><![CDATA[Conversations started with many different people in a short time. Only the sender is scored.]]></phrase>
   <phrase title="option_group_description.nsxTgLinks" version_id="10070" version_string="0.1.0"><![CDATA[Points for what the links themselves look like. Set any value to 0 to turn that check off.]]></phrase>
   <phrase title="option_group_description.nsxTgLists" version_id="10070" version_string="0.1.0"><![CDATA[One entry per line. example.com matches that host (with or without www.); *.example.com also covers its subdomains.]]></phrase>
-  <phrase title="option_group_description.nsxTgPrivacy" version_id="10070" version_string="0.1.0"><![CDATA[How long TrustGuard keeps its log and hashed history. An hourly cron deletes older rows.]]></phrase>
+  <phrase title="option_group_description.nsxTgPrivacy" version_id="10070" version_string="0.1.0"><![CDATA[How long TrustGuard keeps its log. An hourly cron deletes older rows.]]></phrase>
   <phrase title="option_group_description.nsxTgRepeats" version_id="10070" version_string="0.1.0"><![CDATA[Points for posting the same thing again and again, across threads or across accounts.]]></phrase>
-  <phrase title="option_group_description.nsxTgStatus" version_id="10070" version_string="0.1.0"><![CDATA[Switch TrustGuard off, run it in shadow mode, or let it act; pick the Normal or Heightened preset.]]></phrase>
-  <phrase title="option_group_description.nsxTgThresholds" version_id="10070" version_string="0.1.0"><![CDATA[What happens at each score. Each tier also does everything the tiers below it do. TrustGuard never bans.]]></phrase>
-  <phrase title="option_group_description.nsxTgTrust" version_id="10070" version_string="0.1.0"><![CDATA[Who gets a discount, who is never actioned, and where quarantined members go.]]></phrase>
+  <phrase title="option_group_description.nsxTgStatus" version_id="10070" version_string="0.1.0"><![CDATA[Switch TrustGuard off, run it in shadow mode, or let it file reports; pick the Normal or Heightened preset.]]></phrase>
+  <phrase title="option_group_description.nsxTgThresholds" version_id="10070" version_string="0.1.0"><![CDATA[Scores for each tier, and what each tier does. By default TrustGuard only logs (tier 1) and files one report into the normal report queue (tier 2 and up). Everything else is opt-in. It never bans.]]></phrase>
+  <phrase title="option_group_description.nsxTgTrust" version_id="10070" version_string="0.1.0"><![CDATA[Who gets a discount and who is never reported or actioned.]]></phrase>
 </phrases>

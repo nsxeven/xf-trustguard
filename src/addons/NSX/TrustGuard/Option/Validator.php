@@ -37,7 +37,7 @@ class Validator
         $prefix = strpos($option->option_id, 'nsxTgHeightenedTier') === 0 ? 'nsxTgHeightenedTier' : 'nsxTgTier';
         $tiers = [];
         for ($i = 1; $i <= 4; $i++) {
-            $tiers[$i] = self::submittedOrSaved($prefix . $i);
+            $tiers[$i] = (int) self::submittedOrSaved($prefix . $i);
         }
         $tiers[(int) substr($option->option_id, -1)] = (int) $value;
         return self::report(OptionRules::tierOrder($tiers), $option);
@@ -45,17 +45,48 @@ class Validator
 
     public static function containment(&$value, Option $option)
     {
-        $groupId = self::submittedOrSaved('nsxTgQuarantineGroupId');
-        return self::report(OptionRules::containment((bool) $value, $groupId), $option);
+        $groupId = (int) self::submittedOrSaved('nsxTgQuarantineGroupId');
+        return self::report(OptionRules::containment($value, $groupId), $option);
     }
 
+    /**
+     * Report tier: needs the reporter account when reports are on.
+     */
+    public static function reportTier(&$value, Option $option)
+    {
+        $error = OptionRules::fromTier($value)
+            ?: OptionRules::reporter($value, self::submittedOrSaved('nsxTgReporterUsername'));
+        return self::report($error, $option);
+    }
+
+    /**
+     * Reporter account: must be an existing member.
+     */
+    public static function reporter(&$value, Option $option)
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return true;
+        }
+        $user = \XF::em()->findOne('XF:User', ['username' => $value]);
+        return self::report($user ? null : sprintf('No member is called "%s".', $value), $option);
+    }
+
+    public static function fromTier(&$value, Option $option)
+    {
+        return self::report(OptionRules::fromTier($value), $option);
+    }
+
+    /**
+     * A value from the form being saved, or the saved option value.
+     */
     private static function submittedOrSaved($optionId)
     {
         $submitted = \XF::app()->request()->filter('options', 'array');
         if (isset($submitted[$optionId]) && !is_array($submitted[$optionId])) {
-            return (int) $submitted[$optionId];
+            return $submitted[$optionId];
         }
-        return (int) \XF::options()->{$optionId};
+        return \XF::options()->{$optionId};
     }
 
     private static function report($error, Option $option)

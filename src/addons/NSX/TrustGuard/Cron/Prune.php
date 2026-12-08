@@ -10,6 +10,7 @@
  *        domain history   unused for "historyRetentionDays"
  *        other counters   older than 7 days (their windows are hours long)
  *        user state       idle for "historyRetentionDays"
+ *        hourly stats     older than 8 days
  */
 
 namespace NSX\TrustGuard\Cron;
@@ -20,6 +21,7 @@ use NSX\TrustGuard\Core\Settings;
 use NSX\TrustGuard\Data\CounterStore;
 use NSX\TrustGuard\Data\EventLog;
 use NSX\TrustGuard\Data\SettingsLoader;
+use NSX\TrustGuard\Data\Stats;
 use NSX\TrustGuard\Data\UserEraser;
 use NSX\TrustGuard\Data\UserStateStore;
 
@@ -45,6 +47,7 @@ class Prune
             [CounterStore::TABLE, 'kind = ' . HistoryPlanner::KIND_DOMAIN . ' AND last_seen < ?', $historyCutoff],
             [CounterStore::TABLE, 'kind <> ' . HistoryPlanner::KIND_DOMAIN . ' AND last_seen < ?', $now - self::SHORT_COUNTER_DAYS * 86400],
             [UserStateStore::TABLE, 'last_seen < ? AND hold_links_until < ' . $now . ' AND dampen_until < ' . $now, $historyCutoff],
+            [Stats::TABLE, 'stat_hour < ?', $now - Stats::PRUNE_DAYS * 86400],
         ];
         foreach ($jobs as $job) {
             if (!self::deleteInBatches($job[0], $job[1], $job[2], $deadline)) {

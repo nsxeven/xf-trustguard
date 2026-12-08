@@ -49,11 +49,23 @@ class Settings
         'userScoreShare' => 0.5,
         'crossAccountCap' => 8,
 
-        // Actions
-        'holdLinksHours' => 24,
+        // Flags and actions: "from tier" options, 0 = off
+        'reportFromTier' => 2,
+        'reporterUsername' => '',
+        'reportsPerHour' => 20,
+        'reportCooldownHours' => 24,
+        'highConfidenceTier' => 3,
+        'alertFromTier' => 0,
         'alertEmail' => '',
         'alertCooldownHours' => 6,
-        'containmentEnabled' => 0,
+        'moderateFromTier' => 0,
+        'holdLinksFromTier' => 0,
+        'holdLinksHours' => 24,
+        'rateLimitFromTier' => 0,
+        'rateLimitHours' => 24,
+        'rateLimitMinutes' => 10,
+        'refuseDmFromTier' => 0,
+        'containFromTier' => 0,
         'quarantineGroupId' => 0,
         'dampenerDays' => 7,
         'dampenerMultiplier' => 0.5,
@@ -324,7 +336,7 @@ class Settings
      */
     public function containmentReady()
     {
-        return $this->int('containmentEnabled') && $this->int('quarantineGroupId') > 0;
+        return $this->int('containFromTier') > 0 && $this->int('quarantineGroupId') > 0;
     }
 
     /**

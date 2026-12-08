@@ -86,8 +86,8 @@ class ReviewFindingsTest extends TestCase
         $message = str_repeat('a', LinkExtractor::MAX_SCAN_BYTES + 10) . ' https://evil.top/x.exe';
         $verdict = $forum->reply($forum->veteranWithLinks(7), $message);
         $this->assertNotNull($verdict, 'link-free scanned part must not end the check');
-        $this->assertGreaterThanOrEqual(1, $verdict->tier);
-        $this->assertTrue($verdict->shouldModerate());
+        $this->assertGreaterThanOrEqual(2, $verdict->tier);
+        $this->assertTrue($verdict->wants('report'));
     }
 
     public function testS01DenyListedLinkAfterInnocuousPadding()
@@ -95,7 +95,7 @@ class ReviewFindingsTest extends TestCase
         $forum = new Forum(['denyDomains' => 'evil-cdn.example']);
         $verdict = $forum->reply($forum->veteranWithLinks(8), str_repeat('x', 20001) . ' https://evil-cdn.example/a');
         $this->assertTrue($verdict->result->denied);
-        $this->assertTrue($verdict->shouldModerate());
+        $this->assertTrue($verdict->wants('report'));
     }
 
     public function testH4LongTrustedPostWithAllowListedMirrorsIsNotQueued()
@@ -312,7 +312,7 @@ class ReviewFindingsTest extends TestCase
         $verdict = $engine->run($prepared, $forum->account($forum->veteranWithLinks(61)), [], function () {
             return [];
         }, Forum::START);
-        $this->assertTrue($verdict->shouldModerate());
+        $this->assertTrue($verdict->wants('report'));
 
         $failSafe = $engine->failSafeVerdict($prepared, false, false);
         $this->assertTrue($failSafe->shouldModerate());
@@ -330,10 +330,11 @@ class ReviewFindingsTest extends TestCase
 
     public function testS10ContainmentNeedsAQuarantineGroup()
     {
-        $this->assertFalse((new Settings(['containmentEnabled' => 1]))->containmentReady());
-        $this->assertNotContains(ActionLadder::CONTAIN, (new ActionLadder(new Settings(['containmentEnabled' => 1])))->actionsFor(4));
-        $this->assertNotNull(OptionRules::containment(true, 0));
-        $this->assertNull(OptionRules::containment(true, 9));
+        $this->assertFalse((new Settings(['containFromTier' => 4]))->containmentReady());
+        $this->assertNotContains(ActionLadder::CONTAIN, (new ActionLadder(new Settings(['containFromTier' => 4])))->actionsFor(4));
+        $this->assertNotNull(OptionRules::containment(4, 0));
+        $this->assertNull(OptionRules::containment(4, 9));
+        $this->assertNull(OptionRules::containment(0, 0));
     }
 
     public function testS11MoreDefangingFormsAreRestored()
@@ -388,17 +389,23 @@ class ReviewFindingsTest extends TestCase
     {
         $row = [
             'event_id' => 5, 'user_id' => 7, 'event_date' => 100, 'content_type' => 'post', 'content_id' => 42,
-            'item_score' => 51.5, 'user_score' => 30, 'tier' => 2, 'actions' => 'moderate,hold_links',
-            'applied' => '', 'enforced' => 1, 'review_state' => 0,
+            'item_score' => 51.5, 'user_score' => 30, 'tier' => 2, 'actions' => 'report,moderate',
+            'applied' => 'report:filed', 'enforced' => 1, 'review_state' => 0,
             'signals' => EventLog::encodeSignals(['new_domain' => [3, 'x'], 'dormant_burst' => [18, 'y'], 'risky_file' => [12, 'z'], 'unlisted_domain' => [4, 'w']]),
         ];
         $view = ReviewRow::describe($row, Registry::labels());
         $this->assertSame('Dormant account posting links', $view['chips'][0]['label']);
         $this->assertCount(3, $view['chips']);
         $this->assertCount(1, $view['more_signals']);
-        $this->assertSame('Queued, links held', $view['action']);
+        $this->assertSame('Reported; sent to the approval queue', $view['action']);
         $this->assertSame('Post #42', $view['where']);
-        $this->assertSame('Hold links', $view['tier_name']);
+        $this->assertSame('Report', $view['tier_name']);
+
+        $row['applied'] = 'report:budget';
+        $this->assertSame('Not reported: hourly report limit reached; sent to the approval queue', ReviewRow::actionText($row));
+        $row['actions'] = 'report,alert';
+        $row['applied'] = 'report:cooldown,alert:failed';
+        $this->assertSame('Not reported: member was reported recently; staff alerted (failed)', ReviewRow::actionText($row));
 
         $row['enforced'] = 0;
         $this->assertSame('Logged only (shadow mode)', ReviewRow::actionText($row));

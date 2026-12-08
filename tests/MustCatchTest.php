@@ -39,8 +39,9 @@ class MustCatchTest extends TestCase
         $forum = new Forum();
         $verdict = $forum->reply($forum->hijacked(10), self::ZIP_POST);
         $this->assertTierAtLeast(2, $verdict, 'C1');
-        $this->assertTrue($verdict->shouldModerate());
-        $this->assertTrue($verdict->wants('hold_links'));
+        $this->assertTrue($verdict->wants('report'), 'tier 2 files a report');
+        $this->assertFalse($verdict->shouldModerate(), 'the approval queue is opt-in');
+        $this->assertFalse($verdict->wants('hold_links'), 'link holds are opt-in');
         foreach (['dormant_burst', 'new_network', 'unlisted_domain', 'risky_host', 'risky_file', 'new_domain'] as $id) {
             $this->assertArrayHasKey($id, $verdict->result->hits);
         }
@@ -56,7 +57,9 @@ class MustCatchTest extends TestCase
         $forum->advance(600);
         $third = $forum->reply($userId, self::ZIP_POST);
         $this->assertTierAtLeast(3, $third, 'C2');
-        $this->assertTrue($third->wants('alert'));
+        $this->assertTrue($third->wants('report'));
+        $this->assertTrue($third->highConfidence, 'tier 3 marks the report high confidence');
+        $this->assertFalse($third->wants('alert'), 'staff email is opt-in');
         $this->assertArrayHasKey('repeated_url', $third->result->hits);
         $this->assertArrayHasKey('domain_spread', $third->result->hits);
         $this->assertArrayHasKey('structure_repeat', $third->result->hits);
@@ -72,7 +75,8 @@ class MustCatchTest extends TestCase
             $forum->advance(150);
         }
         $this->assertTierAtLeast(3, $verdict, 'C3');
-        $this->assertTrue($verdict->shouldBlock());
+        $this->assertTrue($verdict->wants('report'));
+        $this->assertFalse($verdict->shouldBlock(), 'refusing conversations is opt-in');
         $this->assertArrayHasKey('dm_fanout', $verdict->result->hits);
         $this->assertArrayHasKey('risky_host', $verdict->result->hits);
     }
@@ -204,7 +208,7 @@ class MustCatchTest extends TestCase
         $verdict = $forum->reply($userId, 'Here is a long and friendly message with a link https://files.evil-cdn.example/a');
         $this->assertTierAtLeast(1, $verdict, 'C16');
         $this->assertTrue($verdict->result->denied);
-        $this->assertTrue($verdict->shouldModerate());
+        $this->assertTrue($verdict->wants('report'), 'a deny-list hit is raised to the report tier');
     }
 
     public function testC17HugePostIsReviewedQuickly()
@@ -246,10 +250,11 @@ class MustCatchTest extends TestCase
 
     public function testLinkHoldForcesReviewOfLaterLinkPosts()
     {
-        $forum = new Forum();
+        $forum = new Forum(['holdLinksFromTier' => 2]);
         $userId = $forum->veteranWithLinks(160);
         $forum->states[160]['hold_links_until'] = $forum->now + 3600;
         $verdict = $forum->reply($userId, 'Here is the official page https://itch.io/some-game for anyone asking');
-        $this->assertTierAtLeast(1, $verdict, 'hold');
+        $this->assertTrue($verdict->linkHeld, 'hold');
+        $this->assertTrue($verdict->shouldModerate());
     }
 }

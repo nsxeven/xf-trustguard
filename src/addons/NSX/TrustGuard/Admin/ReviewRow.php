@@ -19,7 +19,18 @@ class ReviewRow
     /** Period filter => seconds back (0 = everything kept). */
     const PERIODS = ['day' => 86400, 'week' => 604800, 'month' => 2592000, 'all' => 0];
 
-    const TIER_NAMES = [0 => 'Logged', 1 => 'Queue', 2 => 'Hold links', 3 => 'Alert', 4 => 'Contain'];
+    const TIER_NAMES = [0 => 'Below tier 1', 1 => 'Logged', 2 => 'Report', 3 => 'High confidence', 4 => 'High confidence'];
+
+    /** Report outcomes (ReportFiler::file()) in plain words. */
+    const REPORT_OUTCOMES = [
+        'filed' => 'Reported',
+        'budget' => 'Not reported: hourly report limit reached',
+        'open' => 'Not reported: member already has an open report',
+        'cooldown' => 'Not reported: member was reported recently',
+        'no_reporter' => 'Not reported: no reporter account set',
+        'no_content' => 'Not reported: content was not saved',
+        'failed' => 'Report failed (see server error log)',
+    ];
 
     const CONTENT_NAMES = [
         'post' => 'Post',
@@ -86,6 +97,10 @@ class ReviewRow
         return $chips;
     }
 
+    /**
+     * What happened, in plain words: "Reported", "Logged only (shadow mode)",
+     * "Not reported: hourly report limit reached; sent to the approval queue".
+     */
     public static function actionText(array $row)
     {
         $actions = array_filter(explode(',', (string) $row['actions']));
@@ -95,22 +110,26 @@ class ReviewRow
         if (empty($row['enforced'])) {
             return 'Logged only (shadow mode)';
         }
-        $names = [
-            ActionLadder::MODERATE => 'queued',
-            ActionLadder::HOLD_LINKS => 'links held',
-            ActionLadder::ALERT => 'staff alerted',
-            ActionLadder::CONTAIN => 'contained',
-        ];
+        $applied = [];
+        foreach (array_filter(explode(',', (string) (isset($row['applied']) ? $row['applied'] : ''))) as $step) {
+            $parts = explode(':', $step, 2);
+            $applied[$parts[0]] = isset($parts[1]) ? $parts[1] : '';
+        }
+
         $parts = [];
         foreach ($actions as $action) {
-            $parts[] = isset($names[$action]) ? $names[$action] : $action;
+            if ($action === ActionLadder::REPORT) {
+                $outcome = isset($applied['report']) ? $applied['report'] : '';
+                $parts[] = isset(self::REPORT_OUTCOMES[$outcome]) ? self::REPORT_OUTCOMES[$outcome] : 'Report pending';
+                continue;
+            }
+            $name = isset(ActionLadder::NAMES[$action]) ? ActionLadder::NAMES[$action] : $action;
+            if (isset($applied[$action]) && in_array($applied[$action], ['failed', 'partial', 'cooldown', 'skipped'], true)) {
+                $name .= ' (' . $applied[$action] . ')';
+            }
+            $parts[] = $name;
         }
-        $text = ucfirst(implode(', ', $parts));
-        $applied = (string) (isset($row['applied']) ? $row['applied'] : '');
-        if (strpos($applied, 'failed') !== false || strpos($applied, 'partial') !== false) {
-            $text .= ' (' . str_replace(',', ', ', $applied) . ')';
-        }
-        return $text;
+        return ucfirst(implode('; ', $parts));
     }
 
     private static function where($contentType, $contentId)

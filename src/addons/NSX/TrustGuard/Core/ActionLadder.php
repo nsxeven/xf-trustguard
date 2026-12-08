@@ -2,25 +2,56 @@
 /**
  * Maps a decision score to a tier and the tier to actions.
  *
- *   Tier 0  log only
- *   Tier 1  send this item to the moderation queue
- *   Tier 2  also hold this user's link posts for review for a while
- *   Tier 3  also email a staff alert
- *   Tier 4  also log the user out everywhere and add the quarantine group
- *           (only when containment is on and a quarantine group is set)
+ * TrustGuard is a flag system first. With the defaults:
  *
- * There is no ban step. In shadow mode actions are worked out and logged but
- * never applied. Used by Service\Checker.
+ *   Tier 1  logged on the TrustGuard review page
+ *   Tier 2  one report filed into XenForo's report queue
+ *   Tier 3+ the report is marked "high confidence"
+ *
+ * Everything else is opt-in. Each action has a "from tier" option where 0
+ * means off: staff alert email, approval queue, link hold, rate limit,
+ * refusing conversations, and logout plus quarantine group (containment,
+ * which also needs a quarantine group). There is no ban step. In shadow
+ * mode actions are worked out and logged but never applied, and no reports
+ * are filed. Used by Core\Engine.
  */
 
 namespace NSX\TrustGuard\Core;
 
 class ActionLadder
 {
+    const REPORT = 'report';
+    const ALERT = 'alert';
     const MODERATE = 'moderate';
     const HOLD_LINKS = 'hold_links';
-    const ALERT = 'alert';
+    const RATE_LIMIT = 'rate_limit';
+    const REFUSE_DM = 'refuse_dm';
     const CONTAIN = 'contain';
+
+    /** Action => setting holding the first tier that takes it (0 = off). */
+    const FROM_TIER = [
+        self::CONTAIN => 'containFromTier',
+        self::REPORT => 'reportFromTier',
+        self::ALERT => 'alertFromTier',
+        self::MODERATE => 'moderateFromTier',
+        self::HOLD_LINKS => 'holdLinksFromTier',
+        self::RATE_LIMIT => 'rateLimitFromTier',
+        self::REFUSE_DM => 'refuseDmFromTier',
+    ];
+
+    /** Actions that change what a member can do. All are off by default. */
+    const INTRUSIVE = [self::MODERATE, self::HOLD_LINKS, self::RATE_LIMIT, self::REFUSE_DM, self::CONTAIN];
+
+    /** Plain names for the review page and report text. */
+    const NAMES = [
+        self::REPORT => 'reported',
+        self::ALERT => 'staff alerted',
+        self::MODERATE => 'sent to the approval queue',
+        self::HOLD_LINKS => 'links held',
+        self::RATE_LIMIT => 'rate limited',
+        self::REFUSE_DM => 'conversation refused',
+        self::CONTAIN => 'logged out and quarantined',
+    ];
 
     private $settings;
 
@@ -31,9 +62,9 @@ class ActionLadder
 
     /**
      * @param float $decisionScore
-     * @param bool  $forceReview   Deny-list hit or an active link hold.
+     * @param int   $minimumTier   Raised for deny-list hits and unscanned links.
      */
-    public function tierFor($decisionScore, $forceReview = false)
+    public function tierFor($decisionScore, $minimumTier = 0)
     {
         $tier = 0;
         for ($i = 1; $i <= 4; $i++) {
@@ -41,7 +72,16 @@ class ActionLadder
                 $tier = $i;
             }
         }
-        return ($forceReview && $tier < 1) ? 1 : $tier;
+        return max($tier, min(4, (int) $minimumTier));
+    }
+
+    /**
+     * Tier a deny-list hit is raised to: the report tier, or tier 1 when
+     * reports are off.
+     */
+    public function forcedTier()
+    {
+        return max(1, $this->settings->int('reportFromTier'));
     }
 
     /**
@@ -52,19 +92,23 @@ class ActionLadder
     public function actionsFor($tier)
     {
         $actions = [];
-        if ($tier >= 1) {
-            $actions[] = self::MODERATE;
-        }
-        if ($tier >= 2) {
-            $actions[] = self::HOLD_LINKS;
-        }
-        if ($tier >= 3) {
-            $actions[] = self::ALERT;
-        }
-        if ($tier >= 4 && $this->settings->containmentReady()) {
-            $actions[] = self::CONTAIN;
+        foreach (self::FROM_TIER as $action => $key) {
+            $from = $this->settings->int($key);
+            if ($from < 1 || $tier < $from) {
+                continue;
+            }
+            if ($action === self::CONTAIN && !$this->settings->containmentReady()) {
+                continue;
+            }
+            $actions[] = $action;
         }
         return $actions;
+    }
+
+    public function isHighConfidence($tier)
+    {
+        $from = $this->settings->int('highConfidenceTier');
+        return $from > 0 && $tier >= $from;
     }
 
     /**
